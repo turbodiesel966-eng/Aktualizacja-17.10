@@ -60,6 +60,16 @@ export function patchManifest(manifest) {
       );
     }
   }
+  if (!out.includes('android:scheme="naprawnik"')) {
+    const deepLinkFilter = `
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="naprawnik" android:host="billing" android:pathPrefix="/return" />
+            </intent-filter>`;
+    out = out.replace("</activity>", `${deepLinkFilter}\n        </activity>`);
+  }
   if (!out.includes(".apkupdater.provider")) {
     const providerBlock = `
         <provider

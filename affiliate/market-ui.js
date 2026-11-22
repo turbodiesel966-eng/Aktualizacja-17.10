@@ -76,7 +76,7 @@
   }
 
   document.addEventListener("click", event => {
-    const entry = event.target.closest("[data-market-open]");
+    const entry = event.target && typeof event.target.closest === "function" ? event.target.closest("[data-market-open]") : null;
     if (entry) {
       event.preventDefault();
       if (typeof window.nav === "function") {

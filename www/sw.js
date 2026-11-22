@@ -33,9 +33,7 @@ const PRECACHE=[
   './assets/tile-pinouts.jpg',
   './assets/tile-squish.jpg',
   './assets/tile-orders.jpg',
-  './assets/tile-druciarstwo.jpg',
-  './assets/naprawnik-market-icon.svg',
-  './assets/naprawnik-market-banner.png'
+  './assets/tile-druciarstwo.jpg'
 ];
 
 self.addEventListener('install', e => {

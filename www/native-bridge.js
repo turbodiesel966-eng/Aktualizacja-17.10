@@ -25,9 +25,41 @@ if (Capacitor.isNativePlatform()) {
       throw new Error("Odrzucono niebezpieczny adres płatności.");
     }
 
+    const prevLicense = typeof window.naprawnikGetVerifiedLicense === "function"
+      ? window.naprawnikGetVerifiedLicense()
+      : null;
+    const prevTier = prevLicense?.tier || "amator";
+    const prevExp = Number(prevLicense?.exp || 0);
+    const tierOrder = { amator: 0, pro: 1, warsztat: 2 };
+    const openedAt = Date.now();
+
+    let resolved = false;
     let finish;
-    const finished = new Promise(resolve => { finish = resolve; });
-    const listener = await Browser.addListener("browserFinished", () => finish(true));
+    const finished = new Promise(resolve => {
+      finish = (val) => {
+        if (resolved) return;
+        resolved = true;
+        resolve(val);
+      };
+    });
+    const browserListener = await Browser.addListener("browserFinished", () => finish("browserFinished"));
+    const urlListener = App && typeof App.addListener === "function"
+      ? await App.addListener("appUrlOpen", ev => {
+          if (typeof ev?.url === "string" && /^naprawnik:\/\/billing\/return\b/i.test(ev.url)) {
+            if (Browser && typeof Browser.close === "function") {
+              void Browser.close().catch(() => {});
+            }
+            finish("deepLink");
+          }
+        })
+      : null;
+    const stateListener = App && typeof App.addListener === "function"
+      ? await App.addListener("appStateChange", ev => {
+          if (ev?.isActive && (Date.now() - openedAt) > 1500) {
+            finish("appResume");
+          }
+        })
+      : null;
     try {
       await Browser.open({ url, toolbarColor: "#0a0a14", presentationStyle: "fullscreen" });
       await finished;
@@ -42,13 +74,20 @@ if (Capacitor.isNativePlatform()) {
             ? window.naprawnikGetVerifiedLicense()
             : null;
           tier = license?.tier || "amator";
-          if (tier !== "amator") break;
+          const currentExp = Number(license?.exp || 0);
+          const upgradedOrExtended = prevTier === "amator"
+            ? tier !== "amator"
+            : ((tierOrder[tier] || 0) > (tierOrder[prevTier] || 0) || currentExp > prevExp);
+          if (tier !== "amator" && upgradedOrExtended) break;
         } catch {
           // Continue the bounded server refresh loop; the visible status stays honest.
         }
         if (attempt < 7) await new Promise(resolve => setTimeout(resolve, 1500));
       }
 
+      if (typeof window.npLoadWallet === "function") {
+        try { await window.npLoadWallet(false); } catch {}
+      }
       if (typeof window.renderPlans === "function") window.renderPlans();
       const names = { amator: "AMATOR", pro: "PRO", warsztat: "WARSZTAT" };
       if (purpose === "portal") {
@@ -63,7 +102,9 @@ if (Capacitor.isNativePlatform()) {
         window.alert("Karta płatności została zamknięta, ale nie potwierdzono jeszcze nowego dostępu. Jeśli płatność była wykonana, sprawdź plan ponownie za chwilę. Jeśli anulowano zakup, plan się nie zmienił.");
       }
     } finally {
-      await listener.remove().catch(() => {});
+      await browserListener.remove().catch(() => {});
+      if (urlListener) await urlListener.remove().catch(() => {});
+      if (stateListener) await stateListener.remove().catch(() => {});
     }
   };
 

@@ -77,6 +77,7 @@ function billingReturnPage(url) {
   const escape = value => String(value).replace(/[&<>"]/g, ch => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"
   })[ch]);
+  const deepLinkUrl = "naprawnik://billing/return?result=" + encodeURIComponent(result);
   const html = '<!doctype html><html lang="pl"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<meta name="theme-color" content="#0a0a14"><title>' + escape(view.title) + ' — NAPRAWNIK</title>' +
@@ -84,9 +85,11 @@ function billingReturnPage(url) {
     'body{min-height:100vh;margin:0;display:grid;place-items:center;padding:24px;box-sizing:border-box}' +
     'main{max-width:560px;border:1px solid #33334d;border-radius:18px;background:#15151f;padding:28px;box-shadow:0 0 22px #0008}' +
     'h1{font-size:clamp(24px,5vw,34px);color:#ff8c1a;margin:0 0 16px}' +
-    'p{line-height:1.65;color:#e8e8f5}small{display:block;margin-top:24px;color:#22d3ee;letter-spacing:.08em}</style>' +
+    'p{line-height:1.65;color:#e8e8f5}.btn{display:inline-block;margin-top:18px;padding:12px 20px;border-radius:10px;background:#0284c7;color:#fff;font-weight:700;text-decoration:none;border:1px solid #38bdf8}' +
+    'small{display:block;margin-top:24px;color:#22d3ee;letter-spacing:.08em}</style>' +
     '</head><body><main><h1>' + escape(view.title) + '</h1><p>' + escape(view.message) +
-    '</p><small>NAPRAWNIK · WARSZTAT I DIAGNOSTYKA</small></main></body></html>';
+    '</p><a class="btn" href="' + escape(deepLinkUrl) + '">← Wróć do aplikacji NAPRAWNIK</a>' +
+    '<small>NAPRAWNIK · WARSZTAT I DIAGNOSTYKA</small></main></body></html>';
   return new Response(html, {
     status: 200,
     headers: {
@@ -316,6 +319,17 @@ function safeReturnUrl(configured, fallback, appBase) {
   } catch {
     return null;
   }
+}
+
+function resolveWebReturnOrigin(request, env, appBase) {
+  try {
+    const base = new URL(appBase);
+    const reqOrigin = allowedOrigin(request, env);
+    if (reqOrigin && reqOrigin !== "https://localhost" && reqOrigin.startsWith("https://") && reqOrigin !== base.origin) {
+      return reqOrigin.replace(/\/$/, "");
+    }
+  } catch {}
+  return null;
 }
 
 async function validateStripePrice(env, priceId, interval) {
@@ -648,6 +662,12 @@ async function handleWebhook(request, env) {
       await recalcUserTier(env, userId);
       await env.DB.prepare("DELETE FROM checkout_locks WHERE user_id = ?").bind(userId).run();
       }
+    } else if (event.type === "checkout.session.expired") {
+      const expiredSessionId = asId(obj);
+      if (expiredSessionId) {
+        await env.DB.prepare("DELETE FROM checkout_locks WHERE session_id = ?").bind(expiredSessionId).run();
+        await env.DB.prepare("DELETE FROM one_time_checkout_locks WHERE session_id = ?").bind(expiredSessionId).run();
+      }
     } else if (isSubscriptionLifecycleEvent(event.type)) {
       const subId = asId(obj);
       if (!subId) throw new Error("SUBSCRIPTION_ID_MISSING");
@@ -971,12 +991,17 @@ async function oneTimeCheckout(request, env, auth) {
   const appRoot = appBase.replace(/\/$/, "");
   const nativeReturn = isNativeAppRequest(request);
   const workerOrigin = new URL(request.url).origin;
+  const altOrigin = nativeReturn ? null : resolveWebReturnOrigin(request, env, appBase);
   const successUrl = nativeReturn
     ? workerOrigin + "/billing/return?result=success"
-    : safeReturnUrl(env.CHECKOUT_SUCCESS_URL, appRoot + "/?checkout=success&session_id={CHECKOUT_SESSION_ID}", appBase);
+    : (altOrigin
+      ? altOrigin + "/?checkout=success&session_id={CHECKOUT_SESSION_ID}"
+      : safeReturnUrl(env.CHECKOUT_SUCCESS_URL, appRoot + "/?checkout=success&session_id={CHECKOUT_SESSION_ID}", appBase));
   const cancelUrl = nativeReturn
     ? workerOrigin + "/billing/return?result=cancelled"
-    : safeReturnUrl(env.CHECKOUT_CANCEL_URL, appRoot + "/?checkout=cancelled", appBase);
+    : (altOrigin
+      ? altOrigin + "/?checkout=cancelled"
+      : safeReturnUrl(env.CHECKOUT_CANCEL_URL, appRoot + "/?checkout=cancelled", appBase));
   if (!successUrl || !cancelUrl) return err("Checkout return URLs must use the APP_BASE_URL origin", 500);
   const user = await env.DB.prepare("SELECT id, email FROM users WHERE id = ? LIMIT 1").bind(auth.userId).first();
   if (!user) return err("User not found", 404);
@@ -1084,9 +1109,12 @@ async function createBillingPortalSession(request, env, auth) {
   const appRoot = appBase.replace(/\/$/, "");
   const nativeReturn = isNativeAppRequest(request);
   const workerOrigin = new URL(request.url).origin;
+  const altOrigin = nativeReturn ? null : resolveWebReturnOrigin(request, env, appBase);
   const portalReturnUrl = nativeReturn
     ? workerOrigin + "/billing/return?result=portal"
-    : safeReturnUrl(appRoot + "/?billing=return", appRoot + "/?billing=return", appBase);
+    : (altOrigin
+      ? altOrigin + "/?billing=return"
+      : safeReturnUrl(appRoot + "/?billing=return", appRoot + "/?billing=return", appBase));
   if (!portalReturnUrl) return err("Billing portal return URL must use the APP_BASE_URL origin", 500);
 
   let customer = await env.DB.prepare(
@@ -2188,8 +2216,17 @@ async function ensureUserRefCode(env, userId) {
 async function createAffiliateCheckout(request, env, auth) {
   if (request.method !== "POST") return err("Method not allowed", 405);
   if (!env.STRIPE_SECRET_KEY) return err("Stripe is not configured", 500);
+  const configuredMode = env.STRIPE_EXPECT_LIVEMODE;
+  if (configuredMode !== "true" && configuredMode !== "false") {
+    return err("Tryb test/live Stripe nie został jawnie skonfigurowany dla tego środowiska.", 503);
+  }
+  const expectedLivemode = configuredMode === "true";
+  const limited = await enforceRateLimit(request, env, "one-time-checkout", auth.userId, RATE_LIMITS.oneTimeCheckout);
+  if (limited) return limited;
   await ensureAffiliateSchema(env);
   const body = await readJson(request, 8192);
+  const rawIdem = request.headers.get("Idempotency-Key");
+  const idempotency = rawIdem && /^[A-Za-z0-9_-]{8,128}$/.test(rawIdem) ? rawIdem : null;
   const plans = AFFILIATE_PLANS;
   const planKey = typeof body?.plan === "string" ? body.plan.trim().toLowerCase() : "";
   const selectedPlan = plans[planKey];
@@ -2225,12 +2262,17 @@ async function createAffiliateCheckout(request, env, auth) {
   const appRoot = appBase.replace(/\/$/, "");
   const nativeReturn = isNativeAppRequest(request);
   const workerOrigin = new URL(request.url).origin;
+  const altOrigin = nativeReturn ? null : resolveWebReturnOrigin(request, env, appBase);
   const successUrl = nativeReturn
     ? workerOrigin + "/billing/return?result=success"
-    : (safeReturnUrl(env.CHECKOUT_SUCCESS_URL, appRoot + "/?checkout=success", appBase) || (appRoot + "/?checkout=success"));
+    : (altOrigin
+      ? altOrigin + "/?checkout=success&session_id={CHECKOUT_SESSION_ID}"
+      : (safeReturnUrl(env.CHECKOUT_SUCCESS_URL, appRoot + "/?checkout=success", appBase) || (appRoot + "/?checkout=success")));
   const cancelUrl = nativeReturn
     ? workerOrigin + "/billing/return?result=cancelled"
-    : (safeReturnUrl(env.CHECKOUT_CANCEL_URL, appRoot + "/?checkout=cancelled", appBase) || (appRoot + "/?checkout=cancelled"));
+    : (altOrigin
+      ? altOrigin + "/?checkout=cancelled"
+      : (safeReturnUrl(env.CHECKOUT_CANCEL_URL, appRoot + "/?checkout=cancelled", appBase) || (appRoot + "/?checkout=cancelled")));
 
   const form = new URLSearchParams();
   form.set("mode", "payment");
@@ -2250,14 +2292,18 @@ async function createAffiliateCheckout(request, env, auth) {
   if (appliedRefCode) form.set("metadata[ref_code]", appliedRefCode);
   if (referrerId) form.set("metadata[referrer_id]", referrerId);
 
+  const headers = {
+    Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+    "content-type": "application/x-www-form-urlencoded",
+  };
+  if (idempotency) {
+    headers["Idempotency-Key"] = `naprawnik-affiliate-${auth.userId}-${idempotency}`;
+  }
   let response;
   try {
     response = await fetch("https://api.stripe.com/v1/checkout/sessions", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
-        "content-type": "application/x-www-form-urlencoded",
-      },
+      headers,
       body: form,
     });
   } catch {
@@ -2267,6 +2313,9 @@ async function createAffiliateCheckout(request, env, auth) {
   try { result = await response.json(); } catch {}
   if (!response.ok || !isString(result?.url, 2048) || !isString(result?.id, 128)) {
     return err("Nie udało się utworzyć sesji płatności Stripe.", 502);
+  }
+  if (typeof result.livemode === "boolean" && result.livemode !== expectedLivemode) {
+    return err("Tryb sesji Stripe nie zgadza się ze środowiskiem tego Workera.", 503);
   }
   return json({
     url: result.url,
@@ -2279,29 +2328,41 @@ async function createAffiliateCheckout(request, env, auth) {
 
 async function grantAffiliatePlanFromWebhook(env, event, eventObject) {
   await ensureAffiliateSchema(env);
+  const configuredMode = env.STRIPE_EXPECT_LIVEMODE;
+  if (configuredMode !== "true" && configuredMode !== "false") throw new Error("STRIPE_MODE_NOT_CONFIGURED");
+  const expectedLivemode = configuredMode === "true";
   const sessionId = asId(eventObject);
-  const userId = eventObject?.metadata?.user_id || eventObject?.client_reference_id;
-  if (!sessionId || !isString(userId, 128)) throw new Error("AFFILIATE_CHECKOUT_METADATA_MISSING");
-  const planKey = String(eventObject?.metadata?.plan_key || "month").toLowerCase();
+  if (!sessionId) throw new Error("AFFILIATE_CHECKOUT_METADATA_MISSING");
+  const session = env.STRIPE_SECRET_KEY
+    ? await fetchStripeCheckoutSession(env, sessionId)
+    : eventObject;
+  if (session.mode !== "payment" || session.payment_status !== "paid" ||
+      (typeof session.livemode === "boolean" && session.livemode !== expectedLivemode)) {
+    throw new Error("AFFILIATE_CHECKOUT_PAYMENT_NOT_VERIFIED");
+  }
+  const userId = session?.metadata?.user_id || session?.client_reference_id;
+  if (!isString(userId, 128)) throw new Error("AFFILIATE_CHECKOUT_METADATA_MISSING");
+  const planKey = String(session?.metadata?.plan_key || "month").toLowerCase();
   const planInfo = AFFILIATE_PLANS[planKey] || AFFILIATE_PLANS.month;
-  const tier = eventObject?.metadata?.plan_tier === "warsztat" ? "warsztat" : planInfo.tier;
-  const durationDays = Number(eventObject?.metadata?.duration_days) || planInfo.days;
-  const amountTotalGrosze = Number(eventObject?.amount_total) || planInfo.priceGrosze;
+  const tier = session?.metadata?.plan_tier === "warsztat" ? "warsztat" : planInfo.tier;
+  const durationDays = Number(session?.metadata?.duration_days) || planInfo.days;
+  const amountTotalGrosze = Number(session?.amount_total) || planInfo.priceGrosze;
   const now = nowSeconds();
-  const expiresAt = now + durationDays * 86400;
+  const grantedAt = Math.min(now, stripeTimestamp(event?.created) || now);
+  const expiresAt = grantedAt + durationDays * 86400;
 
   await env.DB.prepare(`
     INSERT INTO one_time_purchases
       (checkout_session_id, payment_intent_id, user_id, tier, duration_days, price_id, amount_total, currency, granted_at, expires_at, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, 'pln', ?, ?, ?)
     ON CONFLICT(checkout_session_id) DO NOTHING
-  `).bind(sessionId, asId(eventObject?.payment_intent), userId, tier, durationDays, `affiliate_${planKey}`, amountTotalGrosze, now, expiresAt, now).run().catch(() => {});
+  `).bind(sessionId, asId(session?.payment_intent), userId, tier, durationDays, `affiliate_${planKey}`, amountTotalGrosze, grantedAt, expiresAt, now).run();
 
   await env.DB.prepare("UPDATE users SET pro_until = MAX(COALESCE(pro_until, 0), ?), updated_at = ? WHERE id = ?")
     .bind(expiresAt, now, userId).run().catch(() => {});
 
-  const refCode = String(eventObject?.metadata?.ref_code || "").trim().toUpperCase();
-  let referrerId = String(eventObject?.metadata?.referrer_id || "").trim();
+  const refCode = String(session?.metadata?.ref_code || "").trim().toUpperCase();
+  let referrerId = String(session?.metadata?.referrer_id || "").trim();
   if (!referrerId && refCode) {
     const refOwner = await env.DB.prepare("SELECT id FROM users WHERE UPPER(ref_code) = ? LIMIT 1")
       .bind(refCode).first().catch(() => null);
@@ -2359,8 +2420,11 @@ async function buyProWithWallet(request, env, auth) {
   const newTotalProBalance = Number((newBonusBalance + newWalletBalance).toFixed(2));
   const walletSessionId = `wallet_${auth.userId}_${now}`;
 
-  await env.DB.prepare("UPDATE users SET bonus_balance = ?, wallet_balance = ?, pro_until = ?, tier = CASE WHEN tier = 'warsztat' THEN 'warsztat' ELSE 'pro' END, updated_at = ? WHERE id = ? AND (COALESCE(bonus_balance, 10.0) + COALESCE(wallet_balance, 0)) >= ?")
+  const updateRes = await env.DB.prepare("UPDATE users SET bonus_balance = ?, wallet_balance = ?, pro_until = ?, tier = CASE WHEN tier = 'warsztat' THEN 'warsztat' ELSE 'pro' END, updated_at = ? WHERE id = ? AND (COALESCE(bonus_balance, 10.0) + COALESCE(wallet_balance, 0)) >= ?")
     .bind(newBonusBalance, newWalletBalance, expiresAt, now, auth.userId, proCost).run();
+  if (updateRes?.meta && typeof updateRes.meta.changes === "number" && updateRes.meta.changes === 0) {
+    return err("Za mało środków w portfelu (wymagane 39 zł)", 400);
+  }
 
   await env.DB.prepare(`
     INSERT INTO one_time_purchases
@@ -2435,8 +2499,11 @@ async function requestWalletPayout(request, env, auth) {
   }
   const now = nowSeconds();
   const newWalletBalance = Number((walletBalance - amount).toFixed(2));
-  await env.DB.prepare("UPDATE users SET wallet_balance = ?, updated_at = ? WHERE id = ? AND COALESCE(wallet_balance, 0) >= ?")
+  const updateRes = await env.DB.prepare("UPDATE users SET wallet_balance = ?, updated_at = ? WHERE id = ? AND COALESCE(wallet_balance, 0) >= ?")
     .bind(newWalletBalance, now, auth.userId, amount).run();
+  if (updateRes?.meta && typeof updateRes.meta.changes === "number" && updateRes.meta.changes === 0) {
+    return err("Niewystarczające środki z prowizji do wypłaty BLIK (bonus 10 zł nie podlega wypłacie).", 400);
+  }
   await env.DB.prepare("INSERT INTO payouts (id, user_id, amount, method, payout_details, status, created_at) VALUES (?, ?, ?, 'blik', ?, 'pending', ?)")
     .bind(crypto.randomUUID(), auth.userId, amount, rawPhone, now).run();
   await sendAdminNotification(env, "🚨 ZLECENIE WYPŁATY BLIK!", [

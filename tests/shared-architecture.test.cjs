@@ -227,6 +227,12 @@ test('Service Workery PWA i APK są poprawnie rozdzielone i zsynchronizowane z m
 
   // APK musi używać strategii Cache-First dla navigate
   assert.ok(apkSw.includes("caches.match('./index.html').then(cached => cached || fetch(e.request))"));
+
+  // Weryfikacja braku duplikatów w tablicy PRECACHE w www/sw.js
+  const precacheMatch = apkSw.match(/const PRECACHE=\[([\s\S]*?)\];/);
+  assert.ok(precacheMatch, 'www/sw.js musi definiować tablicę PRECACHE');
+  const entries = [...precacheMatch[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  assert.equal(new Set(entries).size, entries.length, 'Tablica PRECACHE w www/sw.js nie może zawierać zduplikowanych ścieżek');
 });
 
 test('Moduł Motocykli 3-4 Cylindry: baza danych, wiarygodność A/B/C i silnik są zintegrowane', () => {
