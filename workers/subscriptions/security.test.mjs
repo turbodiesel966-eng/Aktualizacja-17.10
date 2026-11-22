@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { authenticate, enforceRateLimit, requiredTierForDataKey, isReservedDataKey, safeReturnUrl, isNativeAppRequest, billingReturnPage, isSubscriptionLifecycleEvent, graceUntilForFailedInvoice, checkoutLockAction, ensureStripeCustomerLink, checkout, handleWebhook, photoDiagnosis, createBillingPortalSession, diagnoseStripeConfig, buyProWithWallet, requestWalletPayout } from "./src/index.mjs";
+import worker, { authenticate, recalcUserTier, enforceRateLimit, requiredTierForDataKey, isReservedDataKey, safeReturnUrl, isNativeAppRequest, billingReturnPage, isSubscriptionLifecycleEvent, graceUntilForFailedInvoice, checkoutLockAction, ensureStripeCustomerLink, checkout, handleWebhook, photoDiagnosis, createBillingPortalSession, diagnoseStripeConfig, buyProWithWallet, requestWalletPayout } from "./src/index.mjs";
 import { readFile } from "node:fs/promises";
 
 function fakeLimitEnv() {
@@ -896,7 +896,7 @@ test("wygasły token aktywnego abonamentu rocznego jest odnawiany bez Checkoutu"
           bind(...params) {
             return {
               async first() {
-                if (sql.includes("SELECT user_id, expires_at, revoked_at FROM api_tokens")) {
+                if (sql.includes("FROM api_tokens")) {
                   assert.equal(params[0], tokenHash);
                   return { user_id: "annual-user", expires_at: now - 60, revoked_at: null };
                 }
@@ -944,7 +944,7 @@ test("wygasły token bez aktywnego abonamentu lub promocji nadal jest odrzucany"
           bind(...params) {
             return {
               async first() {
-                if (sql.includes("SELECT user_id, expires_at, revoked_at FROM api_tokens")) {
+                if (sql.includes("FROM api_tokens")) {
                   assert.equal(params[0], tokenHash);
                   return { user_id: "free-user", expires_at: now - 60, revoked_at: null };
                 }
@@ -1124,4 +1124,82 @@ test("billingReturnPage provides safe naprawnik:// deep link without scripts", a
   const html = await res.text();
   assert.ok(html.includes('href="naprawnik://billing/return?result=success"'));
   assert.equal(html.toLowerCase().includes("<script"), false);
+});
+
+test("authenticate and recalcUserTier skip unnecessary D1 writes and survive D1 write quota exhaustion", async () => {
+  const now = Math.floor(Date.now() / 1000);
+  let writeAttempts = 0;
+  const env = {
+    DB: {
+      prepare(sql) {
+        return {
+          bind() {
+            return {
+              async first() {
+                if (sql.includes("FROM api_tokens")) {
+                  return { id: "tok_1", user_id: "usr_1", expires_at: now + 3600, revoked_at: null, last_used_at: now - 7200 };
+                }
+                if (sql.includes("SELECT tier FROM users")) return { tier: "amator" };
+                if (sql.includes("FROM user_entitlements")) return null;
+                if (sql.includes("FROM one_time_purchases")) return null;
+                return null;
+              },
+              async all() {
+                return { results: [] };
+              },
+              async run() {
+                writeAttempts += 1;
+                throw new Error("D1_ERROR: Your account has exceeded D1's free tier daily row write limit.");
+              }
+            };
+          }
+        };
+      }
+    }
+  };
+  const req = new Request("https://api.example.test/api/me", {
+    headers: { Authorization: "Bearer " + "c".repeat(48) }
+  });
+  const auth = await authenticate(req, env);
+  assert.equal(auth?.userId, "usr_1");
+  assert.equal(writeAttempts, 1, "last_used_at update attempted once and safely ignored on D1 write error");
+  const tier = await recalcUserTier(env, "usr_1");
+  assert.equal(tier, "amator");
+  assert.equal(writeAttempts, 1, "recalcUserTier must not UPDATE users when tier is unchanged");
+});
+
+test("worker.fetch returns HTTP 503 with CORS headers when D1 daily write limit is exceeded", async () => {
+  const env = {
+    PRODUCTION_ENABLED: "true",
+    ALLOWED_ORIGINS: "https://turbodiesel966-eng.github.io,https://naprawnik-download.pages.dev",
+    DB: {
+      prepare() {
+        return {
+          bind() {
+            return {
+              async first() {
+                throw new Error("D1_ERROR: Your account has exceeded D1's free tier daily row write limit.");
+              },
+              async run() {
+                throw new Error("D1_ERROR: Your account has exceeded D1's free tier daily row write limit.");
+              }
+            };
+          }
+        };
+      }
+    }
+  };
+  const req = new Request("https://api.example.test/api/register", {
+    method: "POST",
+    headers: {
+      Origin: "https://naprawnik-download.pages.dev",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({})
+  });
+  const res = await worker.fetch(req, env);
+  assert.equal(res.status, 503);
+  assert.equal(res.headers.get("Access-Control-Allow-Origin"), "https://naprawnik-download.pages.dev");
+  const body = await res.json();
+  assert.match(body.error, /Cloudflare D1/i);
 });

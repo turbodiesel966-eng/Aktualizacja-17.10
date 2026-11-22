@@ -1,0 +1,39 @@
+name = "naprawnik-subscriptions-v2-staging"
+main = "src/index.mjs"
+compatibility_date = "2026-10-18"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "naprawnik-subscriptions-v2-staging"
+database_id = "c4f3dd75-cf41-48e6-bb48-67f7aff42176"
+migrations_dir = "migrations"
+
+[vars]
+ALLOWED_ORIGINS = "https://naprawnik-pwa-staging.turbodiesel966.workers.dev"
+APP_BASE_URL = "https://naprawnik-pwa-staging.turbodiesel966.workers.dev"
+CHECKOUT_SUCCESS_URL = "https://naprawnik-pwa-staging.turbodiesel966.workers.dev/?checkout=success&session_id={CHECKOUT_SESSION_ID}"
+CHECKOUT_CANCEL_URL = "https://naprawnik-pwa-staging.turbodiesel966.workers.dev/?checkout=cancelled"
+STRIPE_PRICE_PRO_MONTHLY = "price_1UUd5OJgi8iwHKRbjHhhcXok"
+STRIPE_PRICE_PRO_YEARLY = "price_1UUd5QJgi8iwHKRbsME5qu2o"
+STRIPE_PRICE_WARSZTAT_MONTHLY = "price_1UUcwDJgi8iwHKRbjhiPP9ac"
+STRIPE_PRICE_WARSZTAT_YEARLY = "price_1UUcwHJgi8iwHKRbDpQnuH64"
+STRIPE_PRICE_PRO_3D = "price_1UUfE0Jgi8iwHKRbi2MvlUjp"
+STRIPE_PRICE_PRO_7D = "price_1UUfE9Jgi8iwHKRbGVb7dxlv"
+STRIPE_PRICE_WARSZTAT_3D = "price_1UUfEDJgi8iwHKRbEHfEcy0i"
+STRIPE_PRICE_WARSZTAT_7D = "price_1UUfEGJgi8iwHKRbWJnSWnUS"
+PHOTO_ANALYSIS_ENABLED = "false"
+PHOTO_MONTHLY_BUDGET_USD = "5"
+PHOTO_REQUEST_RESERVE_USD = "0.25"
+OPENAI_VISION_MODEL = "gpt-6-luna"
+
+# Existing staging secrets preserved in Cloudflare (never store values here):
+# PRODUCTION_ENABLED
+# STRIPE_EXPECT_LIVEMODE
+# STRIPE_SECRET_KEY
+# STRIPE_WEBHOOK_SECRET
+# TEST_PANEL_KEY
+
