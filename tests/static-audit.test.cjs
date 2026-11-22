@@ -665,3 +665,70 @@ test('odzyskiwanie klucza z pliku .txt, ekran regulaminu/RODO oraz katalog techn
   assert.ok(html.includes('Podgląd ADMINA'));
   assert.ok(billing.includes("Object.defineProperty(window, 'naprawnikGetAdminPreviewState'"));
 });
+
+test('licDownloadKey działa bez błędu ReferenceError i używa NaprawnikPlatform.exportFile', () => {
+  const billing = read('billing.js');
+  const exported = [];
+  const alerts = [];
+  const context = {
+    window: {},
+    document: {
+      addEventListener() {},
+      querySelector(sel) {
+        if (sel === '#licKeyShow') return { value: 'np_test_token_12345678901234567890' };
+        return null;
+      },
+      getElementById() { return null; }
+    },
+    localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} },
+    location: { hostname: 'turbodiesel966-eng.github.io', search: '', pathname: '/' },
+    history: { replaceState() {} },
+    NaprawnikPlatform: {
+      exportFile(blob, fileName, title) {
+        exported.push({ blob, fileName, title });
+      }
+    },
+    Blob: class FakeBlob { constructor(parts, opts) { this.parts = parts; this.opts = opts; } },
+    URL, URLSearchParams,
+    alert(msg) { alerts.push(String(msg)); },
+    confirm() { return false; },
+    console, Date, Math, JSON, setTimeout
+  };
+  context.window = context;
+  vm.runInNewContext(billing, context, { filename: 'billing.js' });
+  context.licDownloadKey();
+  assert.equal(exported.length, 1);
+  assert.match(exported[0].fileName, /^NAPRAWNIK-klucz-dostepu-\d{4}-\d{2}-\d{2}\.txt$/);
+  assert.ok(String(exported[0].blob.parts[0]).includes('np_test_token_12345678901234567890'));
+  assert.ok(alerts.some(m => m.includes('Zapisano plik z kluczem dostępu')));
+});
+
+test('billing.js jednoznacznie rozróżnia PWA LIVE, download.pages.dev, APK i staging bez przypadkowego przejścia LIVE/TEST', () => {
+  const billing = read('billing.js');
+  const runFor = (loc, extraWin = {}) => {
+    const ctx = {
+      window: {},
+      location: loc,
+      localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} },
+      sessionStorage: { getItem() { return null; }, setItem() {}, removeItem() {} },
+      history: { replaceState() {} },
+      document: { querySelector() { return null; }, getElementById() { return null; }, addEventListener() {} },
+      fetch: async () => ({ ok: true, status: 200, json: async () => ({}) }),
+      alert() {}, confirm() { return false; },
+      console, Date, Math, JSON, Set, Map, Array, Object, String, Number, RegExp, Promise, URL, URLSearchParams, setTimeout() {}, clearTimeout() {}
+    };
+    Object.assign(ctx, extraWin);
+    ctx.window = ctx;
+    vm.runInNewContext(billing, ctx, { filename: 'billing.js' });
+    return ctx.window.naprawnikGetBillingEnv();
+  };
+
+  assert.equal(runFor({ protocol: 'https:', hostname: 'turbodiesel966-eng.github.io', search: '', pathname: '/Aktualizacja-17.10/' }).env, 'live-pwa');
+  assert.equal(runFor({ protocol: 'https:', hostname: 'naprawnik-download.pages.dev', search: '', pathname: '/' }).env, 'live-pwa');
+  assert.equal(runFor({ protocol: 'https:', hostname: 'naprawnik-download.pages.dev', search: '', pathname: '/' }).api, 'https://naprawnik-subscriptions-live.turbodiesel966.workers.dev');
+  assert.equal(runFor({ protocol: 'https:', hostname: 'naprawnik-pwa-staging.turbodiesel966.workers.dev', search: '', pathname: '/' }).env, 'staging');
+  assert.equal(runFor({ protocol: 'https:', hostname: 'naprawnik-pwa-staging.turbodiesel966.workers.dev', search: '', pathname: '/' }).api, 'https://naprawnik-subscriptions-v2-staging.turbodiesel966.workers.dev');
+  assert.equal(runFor({ protocol: 'https:', hostname: 'localhost', search: '', pathname: '/' }).env, 'live-apk');
+  assert.equal(runFor({ protocol: 'http:', hostname: 'localhost', search: '', pathname: '/' }).api, null);
+  assert.equal(runFor({ protocol: 'https:', hostname: 'evil.example.com', search: '', pathname: '/' }).api, null);
+});

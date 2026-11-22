@@ -68,7 +68,7 @@
           '<small style="color:var(--dim)">'+esc(type)+' · Kompatybilność niepotwierdzona</small>'+
           '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px">'+
           '<button type="button" class="btn" data-market-add data-product-id="'+Number(item.id)+'" data-product-title="'+esc(item.title)+'" style="width:auto;margin:0;padding:4px 7px;font-size:10px">'+(inList?'✓ Na liście':'＋ Lista zakupów')+'</button>'+
-          '<a class="btn" style="width:auto;margin:0;padding:4px 7px;font-size:10px;text-decoration:none" href="'+esc(item.product_url)+'" target="_blank" rel="noopener noreferrer sponsored" onclick="window.NaprawnikMarketRecommendations.clicked(\''+context+'\','+Number(item.id)+')">Sprawdź produkt ↗</a>'+
+          '<a class="btn" style="width:auto;margin:0;padding:4px 7px;font-size:10px;text-decoration:none" href="'+esc(item.product_url)+'" target="_blank" rel="noopener noreferrer sponsored" onclick="window.NaprawnikMarketRecommendations.clicked(\''+esc(String(context||"").replace(/'/g,""))+'\','+Number(item.id)+')">Sprawdź produkt ↗</a>'+
           '</div></div></article>';
       }).join("");
       const updated=readList();
@@ -99,7 +99,7 @@
     } catch (_) {}
   }
   document.addEventListener("click", event => {
-    const addButton = event.target.closest("[data-market-add]");
+    const addButton = event.target && typeof event.target.closest === "function" ? event.target.closest("[data-market-add]") : null;
     if (addButton) {
       add(Number(addButton.dataset.productId), addButton.dataset.productTitle || "");
       return;

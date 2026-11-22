@@ -1,16 +1,50 @@
 /* NAPRAWNIK billing bridge — served from the same GitHub Pages project. */
 (() => {
   'use strict';
-  const host = typeof location !== 'undefined' ? location.hostname : '';
-  const isStagingHost = host === 'naprawnik-pwa-staging.turbodiesel966.workers.dev';
-  const isProductionHost = host === 'turbodiesel966-eng.github.io';
-  // The Capacitor Android build serves the bundled web app from https://localhost.
-  const isNativeAppHost = host === 'localhost' || host === '127.0.0.1';
-  const API = isStagingHost
-    ? 'https://naprawnik-subscriptions-v2-staging.turbodiesel966.workers.dev'
-    : (isProductionHost || isNativeAppHost)
-      ? 'https://naprawnik-subscriptions-live.turbodiesel966.workers.dev'
-      : null;
+  const STAGING_HOSTS = new Set(['naprawnik-pwa-staging.turbodiesel966.workers.dev']);
+  const PRODUCTION_PWA_HOSTS = new Set([
+    'turbodiesel966-eng.github.io',
+    'naprawnik-download.pages.dev',
+    'naprawnik.pl',
+    'www.naprawnik.pl'
+  ]);
+  const STAGING_API = 'https://naprawnik-subscriptions-v2-staging.turbodiesel966.workers.dev';
+  const LIVE_API = 'https://naprawnik-subscriptions-live.turbodiesel966.workers.dev';
+
+  function resolveBillingEnvironment() {
+    const loc = typeof location !== 'undefined' ? location : null;
+    const host = String(loc && loc.hostname || '').toLowerCase();
+    const protocol = String(loc && loc.protocol || '').toLowerCase();
+    const isCapacitorNative = typeof window !== 'undefined' && (
+      window.__naprawnikNative === true ||
+      Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform())
+    );
+    if (STAGING_HOSTS.has(host)) {
+      return { env: 'staging', api: STAGING_API, host };
+    }
+    if (PRODUCTION_PWA_HOSTS.has(host)) {
+      return { env: 'live-pwa', api: LIVE_API, host };
+    }
+    // Capacitor Android WebView serves the bundled app from https://localhost (or capacitor://localhost).
+    // Plain http://localhost in a desktop browser is NOT treated as LIVE unless Capacitor native runtime is active.
+    const isNativeOrigin = (host === 'localhost' && (protocol === 'https:' || protocol === 'capacitor:')) ||
+      (isCapacitorNative && (host === 'localhost' || host === '127.0.0.1'));
+    if (isCapacitorNative || isNativeOrigin) {
+      return { env: 'live-apk', api: LIVE_API, host };
+    }
+    return { env: 'disabled', api: null, host };
+  }
+
+  const BILLING_ENV = resolveBillingEnvironment();
+  const API = BILLING_ENV.api;
+  if (typeof window !== 'undefined' && !Object.prototype.hasOwnProperty.call(window, 'naprawnikGetBillingEnv')) {
+    Object.defineProperty(window, 'naprawnikGetBillingEnv', {
+      value: () => ({ env: BILLING_ENV.env, api: BILLING_ENV.api, host: BILLING_ENV.host }),
+      enumerable: false,
+      writable: false,
+      configurable: false
+    });
+  }
   const TOKEN_KEY = 'naprawnik_api_token';
   const ORDER = { amator: 0, pro: 1, warsztat: 2 };
   const NAMES = { amator: 'AMATOR', pro: 'PRO', warsztat: 'WARSZTAT' };
@@ -270,12 +304,31 @@
     window.location.assign(url);
   }
 
+  let checkoutInFlight = false;
+  function savePreCheckoutState() {
+    try {
+      const lic = typeof window !== 'undefined' && typeof window.naprawnikGetVerifiedLicense === 'function'
+        ? window.naprawnikGetVerifiedLicense()
+        : null;
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem('naprawnik_pre_checkout_state', JSON.stringify({
+          tier: lic && lic.tier ? lic.tier : 'amator',
+          exp: lic && Number.isFinite(Number(lic.exp)) ? Number(lic.exp) : 0,
+          ts: Date.now()
+        }));
+      }
+    } catch (_) {}
+  }
+
   async function checkout(tier, interval) {
     if (!['pro', 'warsztat'].includes(tier) || !['month', 'year'].includes(interval)) return;
+    if (checkoutInFlight) return;
+    checkoutInFlight = true;
     try {
       const token = await accountEnsure();
       const data = await checkoutRequest(tier, interval, token);
       if (!isSafeCheckoutUrl(data.url)) throw new Error('Stripe nie zwrócił bezpiecznego adresu Checkout.');
+      savePreCheckoutState();
       await openHostedBillingUrl(data.url, 'subscription');
     } catch (error) {
       if (/active subscription already exists/i.test(error.message || '')) {
@@ -285,12 +338,16 @@
         return;
       }
       alert(friendlyError(error, 'rozpocząć zakupu'));
+    } finally {
+      checkoutInFlight = false;
     }
   }
 
   async function checkoutOneTime(tier, durationDays) {
     if (!['pro', 'warsztat'].includes(tier) || Number(durationDays) !== 7) return;
     if (!API) { alert('Płatności są wyłączone dla tej domeny. Otwórz oficjalną aplikację NAPRAWNIK.'); return; }
+    if (checkoutInFlight) return;
+    checkoutInFlight = true;
     try {
       const token = await accountEnsure();
       const key = 'np-onetime-' + Date.now() + '-' + Math.random().toString(36).slice(2, 12);
@@ -308,9 +365,12 @@
         throw error;
       }
       if (!isSafeCheckoutUrl(data.url)) throw new Error('Stripe nie zwrócił bezpiecznego adresu Checkout.');
+      savePreCheckoutState();
       await openHostedBillingUrl(data.url, 'one-time');
     } catch (error) {
       alert(friendlyError(error, 'rozpocząć zakupu jednorazowego pakietu') + (error.message ? '\n' + error.message : ''));
+    } finally {
+      checkoutInFlight = false;
     }
   }
 
@@ -574,15 +634,33 @@
   window.npStartAffiliateCheckout = async function(planKey, customPromoCode) {
     if (!['pro_7d', 'pro_30d', 'pro_365d', 'workshop_7d', 'workshop_30d', 'workshop_365d', 'weekend', 'month', 'year', 'workshop'].includes(planKey)) return;
     if (!API) { alert('Płatności są wyłączone dla tej domeny. Otwórz oficjalną aplikację NAPRAWNIK.'); return; }
+    if (checkoutInFlight) return;
+    checkoutInFlight = true;
     try {
       const token = await accountEnsure();
       const inputEl = typeof document !== 'undefined' && document.getElementById ? document.getElementById('npAffiliatePromoInput') : null;
       const promoCode = String(customPromoCode !== undefined ? customPromoCode : (inputEl ? inputEl.value : currentAffiliatePromoCode) || '').trim().toUpperCase();
-      const data = await api('/api/create-checkout', { plan: planKey, promoCode }, 'POST', token);
+      const key = 'np-aff-' + Date.now() + '-' + Math.random().toString(36).slice(2, 12);
+      const response = await fetch(API + '/api/create-checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Bearer ' + token, 'Idempotency-Key': key },
+        body: JSON.stringify({ plan: planKey, promoCode }),
+        credentials: 'omit',
+        cache: 'no-store'
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const error = new Error(data.error || ('Błąd API płatności: HTTP ' + response.status));
+        error.status = response.status;
+        throw error;
+      }
       if (!isSafeCheckoutUrl(data.url)) throw new Error('Stripe nie zwrócił bezpiecznego adresu Checkout.');
+      savePreCheckoutState();
       await openHostedBillingUrl(data.url, 'affiliate-plan');
     } catch (error) {
       alert(friendlyError(error, 'rozpocząć zakupu pakietu PRO'));
+    } finally {
+      checkoutInFlight = false;
     }
   };
 
@@ -1214,7 +1292,7 @@
     else alert('Skopiuj klucz ręcznie.');
   };
   window.licDownloadKey = function() {
-    const lic = getVerifiedPlan();
+    const lic = typeof window.naprawnikGetVerifiedLicense === 'function' ? window.naprawnikGetVerifiedLicense() : null;
     const input = document.querySelector('#licKeyShow');
     const token = (input && input.value || lic && lic.token || tokenGet() || '').trim();
     if (!token) { alert('Brak aktywnego klucza do zapisania.'); return; }
@@ -1230,14 +1308,19 @@
         'WAŻNE: Nie udostępniaj tego pliku osobom trzecim. Zachowaj go na dysku lub w chmurze, aby odzyskać dostęp po wymianie telefonu lub wyczyszczeniu przeglądarki.'
       ].join('\r\n');
       const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'NAPRAWNIK-klucz-dostepu-' + new Date().toISOString().slice(0, 10) + '.txt';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const fileName = 'NAPRAWNIK-klucz-dostepu-' + new Date().toISOString().slice(0, 10) + '.txt';
+      if (typeof window !== 'undefined' && window.NaprawnikPlatform && typeof window.NaprawnikPlatform.exportFile === 'function') {
+        window.NaprawnikPlatform.exportFile(blob, fileName, 'Klucz dostępu NAPRAWNIK');
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
       alert('💾 Zapisano plik z kluczem dostępu. Przechowuj go w bezpiecznym miejscu.');
     } catch (_) {
       alert('Nie udało się pobrać pliku. Skopiuj klucz ręcznie przyciskiem powyżej.');
@@ -1619,17 +1702,35 @@
     const cancelled = query.get('checkout') === 'cancelled' || query.get('billing') === 'cancelled';
     const billing = query.has('billing');
     if (returned || cancelled || billing) history.replaceState(null, '', location.pathname);
+    let preCheckout = null;
+    if (returned) {
+      try {
+        const raw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('naprawnik_pre_checkout_state') : null;
+        if (raw) {
+          preCheckout = JSON.parse(raw);
+          sessionStorage.removeItem('naprawnik_pre_checkout_state');
+        }
+      } catch (_) {}
+    }
     let tier = 'amator';
     const token = tokenGet();
     if (token) {
       const attempts = returned ? 8 : 1;
       for (let i = 0; i < attempts; i++) {
         tier = await refresh(true);
-        if (tier !== 'amator') break;
+        const lic = typeof window.naprawnikGetVerifiedLicense === 'function' ? window.naprawnikGetVerifiedLicense() : null;
+        const currentExp = lic && Number.isFinite(Number(lic.exp)) ? Number(lic.exp) : 0;
+        const upgradedOrExtended = !preCheckout || preCheckout.tier === 'amator'
+          ? tier !== 'amator'
+          : (ORDER[tier] > ORDER[preCheckout.tier] || currentExp > Number(preCheckout.exp || 0));
+        if (tier !== 'amator' && upgradedOrExtended) break;
         if (i + 1 < attempts) await delay(1500);
       }
     }
     if (returned) {
+      if (API && typeof window.npLoadWallet === 'function') {
+        try { await window.npLoadWallet(false); } catch (_) {}
+      }
       if (tier !== 'amator') alert('Dziękujemy! Dostęp ' + NAMES[tier] + ' jest aktywny.');
       else alert('Płatność wróciła do aplikacji, ale potwierdzenie jeszcze nie dotarło. Za chwilę kliknij „Sprawdź abonament” w zakładce Plany.');
       renderPlansBridge();

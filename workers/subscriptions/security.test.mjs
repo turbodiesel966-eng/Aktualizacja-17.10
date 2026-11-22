@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { authenticate, enforceRateLimit, requiredTierForDataKey, isReservedDataKey, safeReturnUrl, isNativeAppRequest, billingReturnPage, isSubscriptionLifecycleEvent, graceUntilForFailedInvoice, checkoutLockAction, ensureStripeCustomerLink, checkout, handleWebhook, photoDiagnosis, createBillingPortalSession, diagnoseStripeConfig } from "./src/index.mjs";
+import { authenticate, enforceRateLimit, requiredTierForDataKey, isReservedDataKey, safeReturnUrl, isNativeAppRequest, billingReturnPage, isSubscriptionLifecycleEvent, graceUntilForFailedInvoice, checkoutLockAction, ensureStripeCustomerLink, checkout, handleWebhook, photoDiagnosis, createBillingPortalSession, diagnoseStripeConfig, buyProWithWallet, requestWalletPayout } from "./src/index.mjs";
 import { readFile } from "node:fs/promises";
 
 function fakeLimitEnv() {
@@ -1009,4 +1009,119 @@ test("native checkout return URL branch does not replace the web checkout URLs",
   assert.ok(source.includes('workerOrigin + "/billing/return?result=portal"'));
   assert.ok(source.includes("safeReturnUrl(env.CHECKOUT_SUCCESS_URL"));
   assert.ok(source.includes("safeReturnUrl(env.CHECKOUT_CANCEL_URL"));
+});
+
+test("buyProWithWallet and requestWalletPayout reject concurrent double-spend when conditional UPDATE affects 0 rows", async () => {
+  let payoutsInserted = 0;
+  let purchasesInserted = 0;
+  const env = {
+    DB: {
+      prepare(sql) {
+        return {
+          bind(...params) {
+            return {
+              async first() {
+                if (sql.includes("SELECT id, bonus_balance, wallet_balance, pro_until FROM users")) {
+                  return { id: "user_race_1", bonus_balance: 10.0, wallet_balance: 50.0, pro_until: 0 };
+                }
+                if (sql.includes("SELECT ref_code, bonus_balance, wallet_balance FROM users")) {
+                  return { ref_code: "NP-RACE01", bonus_balance: 10.0, wallet_balance: 55.0 };
+                }
+                return null;
+              },
+              async run() {
+                if (sql.startsWith("UPDATE users SET")) {
+                  // Simulate concurrent request winning the race: conditional UPDATE affects 0 rows
+                  return { success: true, meta: { changes: 0 } };
+                }
+                if (sql.includes("INSERT INTO payouts")) {
+                  payoutsInserted += 1;
+                  return { success: true, meta: { changes: 1 } };
+                }
+                if (sql.includes("INSERT INTO one_time_purchases")) {
+                  purchasesInserted += 1;
+                  return { success: true, meta: { changes: 1 } };
+                }
+                return { success: true, meta: { changes: 1 } };
+              }
+            };
+          }
+        };
+      }
+    }
+  };
+
+  const walletReq = new Request("https://api.example.test/api/buy-pro-wallet", { method: "POST" });
+  const walletRes = await buyProWithWallet(walletReq, env, { userId: "user_race_1" });
+  assert.equal(walletRes.status, 400);
+  assert.equal(purchasesInserted, 0, "Nie wolno dopisać zakupu PRO, jeśli warunkowy UPDATE salda zwrócił changes === 0");
+
+  const payoutReq = new Request("https://api.example.test/api/payout", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ phone: "500600700", amount: 55 })
+  });
+  const payoutRes = await requestWalletPayout(payoutReq, env, { userId: "user_race_1" });
+  assert.equal(payoutRes.status, 400);
+  assert.equal(payoutsInserted, 0, "Nie wolno utworzyć wypłaty BLIK, jeśli warunkowy UPDATE salda zwrócił changes === 0");
+});
+
+test("checkout.session.expired webhook clears expired checkout_locks and one_time_checkout_locks", async () => {
+  const deletedSessions = [];
+  const processedEvents = new Set();
+  const env = {
+    STRIPE_WEBHOOK_SECRET: "whsec_test_expired_secret",
+    STRIPE_EXPECT_LIVEMODE: "false",
+    DB: {
+      prepare(sql) {
+        return {
+          bind(...params) {
+            return {
+              async run() {
+                if (sql.includes("INSERT INTO stripe_events")) {
+                  if (processedEvents.has(params[0])) return { meta: { changes: 0 } };
+                  processedEvents.add(params[0]);
+                  return { meta: { changes: 1 } };
+                }
+                if (sql.includes("DELETE FROM checkout_locks WHERE session_id = ?") ||
+                    sql.includes("DELETE FROM one_time_checkout_locks WHERE session_id = ?")) {
+                  deletedSessions.push(params[0]);
+                }
+                return { meta: { changes: 1 } };
+              },
+              async first() { return null; }
+            };
+          }
+        };
+      }
+    }
+  };
+  const payload = JSON.stringify({
+    id: "evt_expired_test_1",
+    type: "checkout.session.expired",
+    livemode: false,
+    created: Math.floor(Date.now() / 1000),
+    data: { object: { id: "cs_test_expired_123", mode: "subscription" } }
+  });
+  const ts = Math.floor(Date.now() / 1000);
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(env.STRIPE_WEBHOOK_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = await crypto.subtle.sign("HMAC", key, enc.encode(`${ts}.${payload}`));
+  const sig = [...new Uint8Array(mac)].map(b => b.toString(16).padStart(2, "0")).join("");
+
+  const req = new Request("https://api.example.test/webhooks/stripe", {
+    method: "POST",
+    headers: { "Stripe-Signature": `t=${ts},v1=${sig}` },
+    body: payload
+  });
+  const res = await handleWebhook(req, env);
+  assert.equal(res.status, 200);
+  assert.deepEqual(deletedSessions, ["cs_test_expired_123", "cs_test_expired_123"]);
+});
+
+test("billingReturnPage provides safe naprawnik:// deep link without scripts", async () => {
+  const res = billingReturnPage(new URL("https://api.example.test/billing/return?result=success"));
+  const html = await res.text();
+  assert.ok(html.includes('href="naprawnik://billing/return?result=success"'));
+  assert.equal(html.toLowerCase().includes("<script"), false);
 });

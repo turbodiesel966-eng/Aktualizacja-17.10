@@ -17,7 +17,7 @@ export async function getSharedManifest() {
 
 export function buildPrecacheList(baseList, assets) {
   const assetPaths = assets.map(a => `./assets/${a}`);
-  return [...baseList, ...assetPaths];
+  return [...new Set([...baseList, ...assetPaths])];
 }
 
 export async function getPwaPrecache() {

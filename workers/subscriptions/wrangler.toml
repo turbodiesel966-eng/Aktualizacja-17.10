@@ -12,7 +12,7 @@ migrations_dir = "migrations"
 [vars]
 PRODUCTION_ENABLED = "true"
 STRIPE_EXPECT_LIVEMODE = "true"
-ALLOWED_ORIGINS = "https://turbodiesel966-eng.github.io"
+ALLOWED_ORIGINS = "https://turbodiesel966-eng.github.io,https://naprawnik-download.pages.dev"
 APP_BASE_URL = "https://turbodiesel966-eng.github.io/Aktualizacja-17.10/"
 CHECKOUT_SUCCESS_URL = "https://turbodiesel966-eng.github.io/Aktualizacja-17.10/?checkout=success&session_id={CHECKOUT_SESSION_ID}"
 CHECKOUT_CANCEL_URL = "https://turbodiesel966-eng.github.io/Aktualizacja-17.10/?checkout=cancelled"
