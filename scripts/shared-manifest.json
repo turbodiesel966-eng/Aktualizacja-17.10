@@ -1,9 +1,9 @@
 {
   "$schema": "./shared-manifest.schema.json",
-  "appVersion": "5.51",
-  "cacheVersion": "naprawnik-v5-51-unified",
-  "cacheName": "naprawnik-v5-51-unified",
-  "nativeCacheVersion": "naprawnik-v5-51-unified-native",
+  "appVersion": "5.52",
+  "cacheVersion": "naprawnik-v5-52-unified",
+  "cacheName": "naprawnik-v5-52-unified",
+  "nativeCacheVersion": "naprawnik-v5-52-unified-native",
   "sharedScripts": [
     "platform-adapter.js",
     "billing.js",

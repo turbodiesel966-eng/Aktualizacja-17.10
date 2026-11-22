@@ -17,7 +17,7 @@ const mainDir = path.join(appDir, "src", "main");
 const pkgDir = path.join(mainDir, "java", "pl", "turbodiesel", "naprawnik");
 
 export function computeVersionMeta(versionJson, runNumber = 0) {
-  const versionName = String(versionJson?.version || "5.51").trim();
+  const versionName = String(versionJson?.version || "5.52").trim();
   const rawBuild = Number(versionJson?.build || 1731571200000);
   if (versionJson?.versionCode && Number(versionJson.versionCode) > 0) {
     return { versionName, versionCode: Number(versionJson.versionCode), build: rawBuild };

@@ -95,7 +95,7 @@ def resolve_apk_version_meta(args):
     if version_json_path.is_file():
         vdata = json.loads(version_json_path.read_text(encoding="utf-8"))
         if not version_name:
-            version_name = str(vdata.get("version") or "5.51")
+            version_name = str(vdata.get("version") or "5.52")
         if isinstance(vdata.get("build"), (int, float)):
             build_ts = int(vdata["build"])
 
@@ -108,7 +108,7 @@ def resolve_apk_version_meta(args):
             version_code = int(bmeta["versionCode"])
 
     if not version_name:
-        version_name = "5.51"
+        version_name = "5.52"
     if not version_code:
         calc_code = (build_ts - 1700000000000) // 10000 if build_ts > 1700000000000 else build_ts
         version_code = max(3070000, int(calc_code))
@@ -127,7 +127,7 @@ def main():
     ap.add_argument("--output", type=Path, default=Path("site"))
     ap.add_argument("--version-name", default="")
     ap.add_argument("--version-code", type=int, default=0)
-    ap.add_argument("--changelog", default="Kokpit Bento Grid, Portfel Afiliacyjny BLIK (+10 zł na start, 30% prowizji), nowy cennik 6 pakietów PRO/VIP (-20% z kodem) oraz NAPRAWNIK MARKET.")
+    ap.add_argument("--changelog", default="NAPRAWNIK v5.52: pełna synchronizacja z wersją PWA, naprawiony system płatności Stripe (deep-link powrotu APK, ochrona przed podwójnym Checkoutem, spójny resolver środowisk), optymalizacja API oraz pełny tryb offline.")
     ap.add_argument(
         "--require-existing-checksum",
         action="store_true",

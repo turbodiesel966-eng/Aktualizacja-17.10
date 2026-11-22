@@ -217,7 +217,7 @@ async function authenticate(request, env) {
   if (!match) return null;
   const tokenHash = await sha256Hex(match[1]);
   const row = await env.DB.prepare(
-    "SELECT user_id, expires_at, revoked_at FROM api_tokens WHERE token_hash = ? LIMIT 1"
+    "SELECT user_id, expires_at, revoked_at, last_used_at FROM api_tokens WHERE token_hash = ? LIMIT 1"
   ).bind(tokenHash).first();
   if (!row || row.revoked_at) return null;
 
@@ -243,11 +243,16 @@ async function authenticate(request, env) {
   }
 
   // Sliding renewal avoids expiring long-running customers' bearer tokens after one year.
-  // A NULL expiry remains non-expiring; revoked tokens are still rejected above.
-  await env.DB.prepare(`UPDATE api_tokens
-    SET last_used_at = ?, expires_at = CASE WHEN expires_at IS NULL THEN NULL ELSE ? END
-    WHERE token_hash = ?`)
-    .bind(now, expiresAt === null ? null : now + TOKEN_LIFETIME_SECONDS, tokenHash).run();
+  // Throttle last_used_at writes to at most once per hour (or when expired) to conserve D1 write quota,
+  // and never fail authentication if this non-critical bookkeeping write hits a transient D1 write limit.
+  const lastUsed = Number(row.last_used_at || 0);
+  const needsRenewal = (expiresAt !== null && expiresAt <= now) || !lastUsed || (now - lastUsed) >= 3600;
+  if (needsRenewal) {
+    await env.DB.prepare(`UPDATE api_tokens
+      SET last_used_at = ?, expires_at = CASE WHEN expires_at IS NULL THEN NULL ELSE ? END
+      WHERE token_hash = ?`)
+      .bind(now, expiresAt === null ? null : now + TOKEN_LIFETIME_SECONDS, tokenHash).run().catch(() => {});
+  }
   return { userId: row.user_id };
 }
 async function enforceRateLimit(request, env, scope, subject, policy) {
@@ -452,9 +457,12 @@ async function persistSubscription(env, { userId, sub, priceInfo, statusOverride
 
 async function recalcUserTier(env, userId) {
   const now = nowSeconds();
+  const existingUser = await env.DB.prepare("SELECT tier FROM users WHERE id = ? LIMIT 1").bind(userId).first().catch(() => null);
   if (await isAdminUser(env, userId)) {
-    await env.DB.prepare("UPDATE users SET tier = ?, updated_at = ? WHERE id = ?")
-      .bind("warsztat", now, userId).run();
+    if (existingUser?.tier !== "warsztat") {
+      await env.DB.prepare("UPDATE users SET tier = ?, updated_at = ? WHERE id = ?")
+        .bind("warsztat", now, userId).run().catch(() => {});
+    }
     return "warsztat";
   }
   const { results: subscriptions = [] } = await env.DB.prepare(
@@ -472,8 +480,10 @@ async function recalcUserTier(env, userId) {
   ));
   const candidates = [...activeSubscriptions, ...promotions, ...oneTimePurchases];
   const tier = candidates.reduce((best, s) => tierRank(s.tier) > tierRank(best) ? s.tier : best, "amator");
-  await env.DB.prepare("UPDATE users SET tier = ?, updated_at = ? WHERE id = ?")
-    .bind(tier, now, userId).run();
+  if (existingUser?.tier !== tier) {
+    await env.DB.prepare("UPDATE users SET tier = ?, updated_at = ? WHERE id = ?")
+      .bind(tier, now, userId).run().catch(() => {});
+  }
   return tier;
 }
 
@@ -813,12 +823,17 @@ async function checkout(request, env, auth) {
   const appRoot = appBase.replace(/\/$/, "");
   const nativeReturn = isNativeAppRequest(request);
   const workerOrigin = new URL(request.url).origin;
+  const altOrigin = nativeReturn ? null : resolveWebReturnOrigin(request, env, appBase);
   const successUrl = nativeReturn
     ? workerOrigin + "/billing/return?result=success"
-    : safeReturnUrl(env.CHECKOUT_SUCCESS_URL, appRoot + "/?checkout=success", appBase);
+    : (altOrigin
+      ? altOrigin + "/?checkout=success&session_id={CHECKOUT_SESSION_ID}"
+      : safeReturnUrl(env.CHECKOUT_SUCCESS_URL, appRoot + "/?checkout=success&session_id={CHECKOUT_SESSION_ID}", appBase));
   const cancelUrl = nativeReturn
     ? workerOrigin + "/billing/return?result=cancelled"
-    : safeReturnUrl(env.CHECKOUT_CANCEL_URL, appRoot + "/?checkout=cancelled", appBase);
+    : (altOrigin
+      ? altOrigin + "/?checkout=cancelled"
+      : safeReturnUrl(env.CHECKOUT_CANCEL_URL, appRoot + "/?checkout=cancelled", appBase));
   if (!successUrl || !cancelUrl) return err("Checkout return URLs must use the APP_BASE_URL origin", 500);
 
   const user = await env.DB.prepare("SELECT id, email FROM users WHERE id = ? LIMIT 1").bind(auth.userId).first();
@@ -2703,11 +2718,15 @@ export default {
       return withCors(request, env, response);
     } catch (e) {
       const message = e instanceof Error ? e.message : "Unknown error";
-      if (message === "BODY_TOO_LARGE") return err("Payload too large", 413);
-      if (message === "INVALID_JSON") return err("Malformed JSON", 400);
-      if (message === "RATE_LIMIT_STORAGE_UNAVAILABLE") return err("Rate limiting is not configured; retry after staging setup.", 503);
+      console.error(JSON.stringify({ event: "unhandled_worker_error", message: String(message).slice(0, 200) }));
+      if (message === "BODY_TOO_LARGE") return withCors(request, env, err("Payload too large", 413));
+      if (message === "INVALID_JSON") return withCors(request, env, err("Malformed JSON", 400));
+      if (message === "RATE_LIMIT_STORAGE_UNAVAILABLE") return withCors(request, env, err("Rate limiting is not configured; retry after staging setup.", 503));
+      if (/D1_ERROR|daily row write limit|exceeded.*write limit/i.test(message)) {
+        return withCors(request, env, err("Dzienny limit zapisu bazy danych Cloudflare D1 został wyczerpany. Spróbuj ponownie po północy UTC lub uaktualnij plan Cloudflare.", 503));
+      }
       // Do not expose exception details or secrets to clients.
-      return json({ error: "Internal server error" }, 500);
+      return withCors(request, env, json({ error: "Internal server error" }, 500));
     }
   },
 };
