@@ -1,4 +1,4 @@
-const CACHE='naprawnik-v5-52-unified-native';
+const CACHE='naprawnik-v5-60-native';
 const PRECACHE=[
   './index.html',
   './platform-adapter.js',
@@ -9,9 +9,20 @@ const PRECACHE=[
   './motocykle-multi-data.js',
   './motocykle-multi.js',
   './vin-decoder.js',
+  './workbench3d-sim.js',
+  './workbench3d-scene.js',
+  './vendor/three/three.module.js',
+  './vendor/three/OrbitControls.js',
+  './vendor/three/GLTFLoader.js',
+  './vendor/three/BufferGeometryUtils.js',
+  './vendor/three/RoomEnvironment.js',
+  './assets/models/electrical/manifest.json',
+  './assets/brand/README.txt',
   './manifest.webmanifest',
   './affiliate/catalog.js',
   './affiliate/catalog.json',
+  './affiliate/market-partners.json',
+  './affiliate/market-catalog.js',
   './affiliate/market-ui.js',
   './assets/naprawnik-market-icon.svg',
   './assets/naprawnik-market-banner.png',
@@ -48,7 +59,7 @@ self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(ks =>
       Promise.all(
-        ks.filter(k => k.startsWith('naprawnik-') && k.endsWith('-native') && k !== CACHE)
+        ks.filter(k => k.startsWith('naprawnik-') && k !== CACHE)
           .map(k => caches.delete(k))
       )
     ).then(() => self.clients.claim())

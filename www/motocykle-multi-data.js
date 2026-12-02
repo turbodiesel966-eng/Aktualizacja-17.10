@@ -976,32 +976,37 @@
 
     E('minarelli_am6', { brand: 'minarelli', code: 'AM6', codeVerified: true, cc: 50, cyl: 1, layout: 'Single', stroke: 2, bore: 40.3, strokeMm: 39, valves: 0, cam: '2T Zawór membranowy', fuel: 'carb', carbType: 'Dellorto PHBN 16 / SHA 14', ignition: 'Ducati Energia CDI', params: {
       sparkPlug: P('NGK BR9ES', 'B', SRC_LIT), plugGap: P('0,6 – 0,7', 'B', SRC_LIT),
+      ckpRes: P('110 – 130 (Rosso–Bianco)', 'B', SRC_LIT), torqueHead: P('12 – 14 (M6 na krzyż)', 'B', SRC_LIT), torquePlug: P('18 – 20', 'B', SRC_LIT),
       oilCapacity: P('0,75 L (olej skrzyni 75W-90)', 'B', SRC_LIT), idleRpm: P('1400 ± 100', 'B', SRC_LIT)
-    }, faults: ['f_pilot_jets', 'f_intake_boot_crack'] }),
+    }, faults: ['f_pilot_jets', 'f_intake_boot_crack', 'f_ckp_hot_open', 'f_steering_neck_chafe'] }),
 
     E('derbi_d50b0', { brand: 'minarelli', code: 'D50B0', codeVerified: true, cc: 50, cyl: 1, layout: 'Single', stroke: 2, bore: 39.9, strokeMm: 40, valves: 0, cam: '2T Zawór membranowy Senda', fuel: 'carb', carbType: 'Dellorto PHVA 17.5', ignition: 'Leonelli / Kokusan CDI', params: {
       sparkPlug: P('NGK BR9ES', 'B', SRC_LIT), plugGap: P('0,6 – 0,7', 'B', SRC_LIT),
+      ckpRes: P('110 – 135', 'B', SRC_LIT), torqueHead: P('12 – 14 (na krzyż)', 'B', SRC_LIT), torquePlug: P('18 – 20', 'B', SRC_LIT),
       oilCapacity: P('0,65 L (olej skrzyni 10W-40)', 'B', SRC_LIT), idleRpm: P('1450 ± 100', 'B', SRC_LIT)
-    }, faults: ['f_pilot_jets', 'f_intake_boot_crack'] }),
+    }, faults: ['f_pilot_jets', 'f_intake_boot_crack', 'f_ckp_hot_open', 'f_steering_neck_chafe'] }),
 
     E('gy6_139qmb', { brand: 'gy6', code: '139QMB', codeVerified: true, cc: 50, cyl: 1, layout: 'Single', stroke: 4, bore: 39, strokeMm: 41.5, valves: 2, cam: 'SOHC 2V Chłodzony powietrzem', cooling: 'air', fuel: 'carb', carbType: 'PD18J CV 18 mm', ignition: 'AC-CDI 5-pin / 6-pin', params: {
       valveIn: P('0,05', 'B', SRC_LIT), valveEx: P('0,07', 'B', SRC_LIT),
       sparkPlug: P('NGK C7HSA / CR7HSA', 'B', SRC_LIT), plugGap: P('0,6 – 0,7', 'B', SRC_LIT),
+      ckpRes: P('100 – 160', 'B', SRC_LIT), torqueHead: P('14 – 16 (M7)', 'B', SRC_LIT), torquePlug: P('10 – 12 (M10×1.0)', 'B', SRC_LIT),
       oilCapacity: P('0,8 L (10W-40)', 'B', SRC_LIT), idleRpm: P('1600 ± 100', 'B', SRC_LIT)
-    }, faults: ['f_tight_ex_valves', 'f_pilot_jets', 'f_intake_boot_crack'] }),
+    }, faults: ['f_tight_ex_valves', 'f_pilot_jets', 'f_intake_boot_crack', 'f_sidestand_switch_intermittent'] }),
 
     E('gy6_152qmi', { brand: 'gy6', code: '152QMI', codeVerified: true, cc: 125, cyl: 1, layout: 'Single', stroke: 4, bore: 52.4, strokeMm: 57.8, valves: 2, cam: 'SOHC 2V Chłodzony powietrzem', cooling: 'air', fuel: 'carb', carbType: 'PD24J CV 24 mm', ignition: 'DC-CDI 6-pin', params: {
       valveIn: P('0,08', 'B', SRC_LIT), valveEx: P('0,10', 'B', SRC_LIT),
       sparkPlug: P('NGK CR7HSA', 'B', SRC_LIT), plugGap: P('0,6 – 0,7', 'B', SRC_LIT),
+      ckpRes: P('110 – 160', 'B', SRC_LIT), torqueHead: P('18 – 22 (M8)', 'B', SRC_LIT), torquePlug: P('10 – 12 (M10×1.0)', 'B', SRC_LIT),
       oilCapacity: P('0,9 L (10W-40)', 'B', SRC_LIT), idleRpm: P('1500 ± 100', 'B', SRC_LIT)
-    }, faults: ['f_tight_ex_valves', 'f_pilot_jets', 'f_stator_burn'] }),
+    }, faults: ['f_tight_ex_valves', 'f_pilot_jets', 'f_stator_burn', 'f_parasitic_drain_rr'] }),
 
     // ===== MOTOCYKLE V-TWIN & BOXER =====
     E('suzuki_sv650_v2', { brand: 'suzuki', code: 'P507', codeVerified: true, cc: 645, cyl: 2, layout: 'V2', bore: 81, strokeMm: 62.6, valves: 8, cam: 'DOHC 8V 90° V-Twin', fuel: 'efi', ignition: 'Denso 32-bit EFI', params: {
       valveIn: P('0,10 – 0,20', 'B', SRC_LIT), valveEx: P('0,20 – 0,30', 'B', SRC_LIT),
       sparkPlug: P('NGK CR8E / CPR8EA-9', 'B', SRC_LIT), idleRpm: P('1300 ± 100', 'B', SRC_LIT),
+      ckpRes: P('150 – 230', 'B', SRC_LIT), injectorRes: P('11,5 – 13,5', 'B', SRC_LIT), charging: P('14,0 – 15,0 @ 5000', 'B', SRC_LIT),
       oilCapacity: P('2,7 L (z filtrem)', 'B', SRC_LIT), fuelPressure: P('3,0 bar (43 psi)', 'B', SRC_LIT)
-    }, faults: ['f_tb_sync', 'f_rr_overheat', 'f_cct'] }),
+    }, faults: ['f_tb_sync', 'f_rr_overheat', 'f_cct', 'f_tps_dead_spot', 'f_tip_over_sensor'] }),
 
     E('honda_vt750_v2', { brand: 'honda', code: 'RC50E', codeVerified: true, cc: 745, cyl: 2, layout: 'V2', bore: 79, strokeMm: 76, valves: 6, cam: 'SOHC 6V (3V/cyl) 52° V-Twin', fuel: 'efi', ignition: 'PGM-FI cyfrowy', params: {
       valveIn: P('0,15 ± 0,02', 'B', SRC_LIT), valveEx: P('0,20 ± 0,02', 'B', SRC_LIT),
@@ -1305,6 +1310,16 @@
     f_exup_servo_strip: { title: 'Wyłamanie trybów serwomotoru zaworu wydechowego EXUP / SET', sec: 'B', conf: 'B', desc: 'Zapieczona przepustnica w kolektorze wydechowym przeciąża plastikowe zębatki serwa – błąd FI, brak dołu obrotów lub głośne rzężenie pod siedzeniem.', fix: 'Czyszczenie i smarowanie łożyskowania zaworu pastą ceramiczną, regulacja napięcia linek sterujących lub wymiana kółek zębatych serwa.' },
     f_lambda_heater: { title: 'Przepalenie obwodu grzałki sondy lambda (O2 Sensor)', sec: 'B', conf: 'B', desc: 'Przerwa w obwodzie podgrzewacza sondy – błąd układu wtryskowego FI po uruchomieniu silnika, praca w pętli otwartej i podwyższone spalanie.', fix: 'Pomiar rezystancji grzałki na pinach sondy (nominalnie 6–15 Ω w temperaturze pokojowej); w przypadku przerwy (nieskończoność) wymiana sondy.' },
     f_kardan_spline_dry: { title: 'Korozja i zużycie wielowypustu wału Kardana / przekładni kątowej', sec: 'F', conf: 'B', desc: 'Brak smaru molibdenowego na wielowypuście połączenia przesuwnego – stuki przy dodawaniu i ujmowaniu gazu, korozja cierna i ścięcie zębów.', fix: 'Demontaż przekładni kątowej, oczyszczenie wielowypustu, inspekcja luzu kątowego, naniesienie smaru litowo-molibdenowego MoS2 i wymiana oringów uszczelniających.' },
+    f_tps_dead_spot: { title: 'Wytarcie ścieżki czujnika położenia przepustnicy TPS (martwe pole 5V)', sec: 'B', conf: 'B', desc: 'Szarpnięcie i dławienie dokładnie przy stałym uchyleniu manetki (15–25% gazu) – sygnał TPS ma nagły uskok napięcia do 0 V lub 5 V.', fix: 'Zakres 20 V DC: sprawdź zasilanie 5,0 V ± 0,1 V oraz płynny wzrost sygnału od 0,45–0,75 V (zamknięta) do 4,2–4,6 V (WOT); wymień i skalibruj TPS przy skokach odczytu.' },
+    f_map_hose_sensor: { title: 'Nieszczelność wężyka lub błąd czujnika podciśnienia MAP / IAP', sec: 'B', conf: 'B', desc: 'Spadnięty lub sparciały wężyk podciśnienia powoduje odczyt ciśnienia atmosferycznego (~4,0 V) na biegu jałowym – czarne świece, zalewanie i gaśnięcie.', fix: 'Zakres 20 V DC na pinie sygnałowym MAP: zapłon ON ~3,8–4,2 V DC, bieg jałowy spadek do 1,2–1,9 V DC; wymień wężyk podciśnieniowy lub czujnik.' },
+    f_ckp_hot_open: { title: 'Przerwa termiczna czujnika położenia wału CKP / impulsatora na gorąco', sec: 'C', conf: 'B', desc: 'Silnik gaśnie nagle po 10–15 min jazdy i odzyskuje iskrę dopiero po ostygnięciu – uzwojenie CKP rozrywa się po rozszerzeniu cieplnym.', fix: 'Zmierz opór CKP na wypiętej wtyczce (zakres 2 kΩ: zwykle 100–250 Ω lub 350–600 Ω wg DTR) natychmiast po zgaśnięciu na gorąco; wynik OL potwierdza uszkodzenie CKP.' },
+    f_ect_ntc_drift: { title: 'Rozkalibrowany lub rozłączony czujnik temperatury cieczy/oleju ECT (NTC)', sec: 'B', conf: 'B', desc: 'Przerwa we wtyczce ECT (5,0 V na linii = -40°C w ECU) powoduje ciągłe wzbogacanie dawki, trudny ciepły rozruch i brak załączania wentylatora.', fix: 'Zakres 20 kΩ na wypiętym czujniku: 2,2–2,8 kΩ w 20°C i spadek do 0,29–0,35 kΩ w 80°C; sprawdź napięcie referencyjne 5 V DC z ECU.' },
+    f_tip_over_sensor: { title: 'Zadziałanie lub odwrotny montaż czujnika przechyłu (Tip-Over Sensor)', sec: 'E', conf: 'B', desc: 'Rozrusznik kręci żwawo, ale pompa paliwa nie buczy i brak iskry/wtrysku – czujnik przechyłu zamontowany strzałką UP w dół lub zablokowane wahadło.', fix: 'Zakres 20 V DC na pinie sygnałowym 3-pinowej wtyczki: w pionie 0,4–1,4 V DC, przy przechyle >65° skok powyżej 3,7 V DC; zamontuj prawidłowo i zresetuj stacyjkę OFF→ON.' },
+    f_sidestand_switch_intermittent: { title: 'Przerywający czujnik stopki bocznej lub mikroprzełącznik sprzęgła', sec: 'E', conf: 'B', desc: 'Chwilowe odcinanie zapłonu na wybojach i kostce brukowej albo gaśnięcie w momencie wbicia 1. biegu mimo złożonej stopki.', fix: 'Zakres 200 Ω / ciągłość: na złożonej stopce < 0,5 Ω (lub poziom niski Halla wg DTR), sprawdź luz sprężyny stopki oraz diodę sprzęgłową w skrzynce bezpieczników.' },
+    f_fuel_pump_relay_limp: { title: 'Wypalone styki przekaźnika pompy paliwa / tryb awaryjny ECU (Limp Mode)', sec: 'E', conf: 'B', desc: 'Brak 3-sekundowego dobicia pompy po przekręceniu stacyjki lub spadek napięcia na pompie poniżej 10,5 V pod obciążeniem.', fix: 'Sprawdź obecność +12 V na stykach 30 i 86 przekaźnika pompy, wysterowanie masy z ECU na pinie 85 oraz zmierz ciśnienie paliwa manometrem (typowo 2,9–3,5 bar).' },
+    f_injector_clog_coil: { title: 'Zwarcie cewki lub zaklejenie rozpylacza wtryskiwacza EFI', sec: 'B', conf: 'B', desc: 'Wypadanie zapłonu na jednym cylindrze mimo mocnej iskry i prawidłowej kompresji (zimny kolektor wydechowy danego cylindra).', fix: 'Zmierz opór cewki wtryskiwacza na zakresie 200 Ω (11,5–14,5 Ω @ 20°C), sprawdź +12 V po zapłonie i impuls masowy diodą LED/noId light; wyczyść wtryskiwacz ultradźwiękowo.' },
+    f_parasitic_drain_rr: { title: 'Upływ prądu spoczynkowego przez przebitą diodę regulatora lub akcesoria USB', sec: 'E', conf: 'B', desc: 'Nowy akumulator rozładowuje się do <11 V po 2–3 dniach postoju w garażu.', fix: 'Multimetr szeregowo na klemie (−) w gnieździe 10A → 200mA DC (stacyjka OFF): norma < 0,5–3,0 mA; odepnij wtyczkę regulatora — jeśli pobór spadnie do zera, wymień regulator.' },
+    f_steering_neck_chafe: { title: 'Przetarcie i złamanie żył wiązki przy główce ramy', sec: 'E', conf: 'B', desc: 'Silnik gaśnie, traci światła lub wywala bezpiecznik główny przy skręcie kierownicy w lewo/prawo.', fix: 'Rozetnij sparciałą owijkę wiązki przy główce ramy, zlokalizuj przełamaną miedź lub zwarcie do stelaża, wlutuj elastyczną wstawkę FLRY-B z przesuniętymi miejscami lutowania.' },
   };
 
   // ---------- 4B. UZUPEŁNIENIE STANDARDÓW JAKOŚCI A/B/C/U, KONTROLI PO NAPRAWIE I DOPASOWANIA ----------

@@ -216,7 +216,7 @@ test('NAPRAWNIK MASTER — Nowe Moduły Warsztatowe: WhatsApp/SMS, Etykiety PDF,
   assert.ok(html.includes('pl-PL'), 'Dyktowanie musi być w języku pl-PL');
 });
 
-test('NAPRAWNIK MASTER — Narzędzia Tuningowe: Pinouty CDI, Stroiciel Gaźnika, Tuning CVT i HUD Warsztatowy', () => {
+test('NAPRAWNIK MASTER — Narzędzia Tuningowe: Pinouty CDI, Stroiciel Gaźnika, Tuning CVT i Tabele Momentów Nm (bez HUD)', () => {
   const html = read('index.html');
 
   // Pinouts
@@ -234,12 +234,21 @@ test('NAPRAWNIK MASTER — Narzędzia Tuningowe: Pinouty CDI, Stroiciel Gaźnika
   assert.ok(html.includes('renderCvtTuning'), 'Brak widoku renderCvtTuning');
   assert.ok(html.includes('calcCvtUI'), 'Brak funkcji calcCvtUI');
 
-  // Workshop HUD
-  assert.ok(html.includes('renderWorkshopHud'), 'Brak widoku renderWorkshopHud');
-  assert.ok(html.includes('TRYB WARSZTATOWY (HUD)'), 'Brak nagłówka trybu HUD');
+  // Usunięty Obrotomierz Akustyczny / HUD oraz rozbudowane tabele momentów Nm (1–4 cyl.)
+  assert.ok(!html.includes('renderWorkshopHud'), 'Widok renderWorkshopHud powinien być całkowicie usunięty');
+  assert.ok(!html.includes('Obrotomierz Akustyczny'), 'Kafelek Obrotomierz Akustyczny powinien być usunięty');
+  assert.ok(!html.includes("nav('hud')"), "Nawigacja nav('hud') powinna być usunięta");
+  assert.ok(html.includes('WORKSHOP_HEAD_TORQUE_TABLE'), 'Brak rozbudowanej tabeli momentów głowicy 1–4 cyl.');
+  assert.ok(html.includes('WORKSHOP_SPARK_PLUG_TORQUE_TABLE'), 'Brak rozbudowanej tabeli momentów świec zapłonowych');
+  assert.ok(html.includes('750–1000+ cm³'), 'Brak przedziału 750–1000+ cm³ w tabeli momentów głowicy');
 
-  // Navigation & Tier lock
-  assert.ok(html.includes("pinouts:'pro'"), 'Pinouty muszą wymagać planu PRO w NAV_MIN');
+  // Ujednolicona baza pojazdów oraz przełączalna flaga FREE_ACCESS_MODE
+  assert.ok(html.includes('const FREE_ACCESS_MODE = true;'), 'Brak globalnej stałej FREE_ACCESS_MODE = true');
+  assert.ok(html.includes('function getUnifiedVehicleCatalog()'), 'Brak Single Source of Truth getUnifiedVehicleCatalog()');
+  assert.ok(html.includes('Promocja: wszystkie funkcje PRO i WARSZTAT są obecnie odblokowane za darmo'), 'Brak komunikatu promocyjnego w Ustawieniach');
+
+  // Navigation & Tier lock definition preserved
+  assert.ok(html.includes("pinouts:'pro'"), 'Pinouty muszą zachować definicję planu PRO w NAV_MIN');
 });
 
 test('NAPRAWNIK MASTER — DRUCIARSTWO ULTIMATE: Baza Patentów, Janusz 3000, Recykling i Czerwona Linia Bezpieczeństwa', () => {
@@ -698,4 +707,370 @@ test('Cennik 6 pakietów afiliacyjnych NAPRAWNIK PRO / VIP (7/30/365 dni, -20% z
   assert.match(indexSource, /Odbierz \/ Zarabiaj →/);
   assert.match(indexSource, /nav-wallet-badge/);
 });
+
+test('NAPRAWNIK ETAP 2 — Głęboka Elektronika, Poradniki Mocy, Licznik Kliknięć D1 i Darmowy Lokalny Asystent Offline', () => {
+  const vm = require('node:vm');
+  const html = read('index.html');
+  const billing = read('billing.js');
+  const worker = read('workers/subscriptions/src/index.mjs');
+  const clicksSql = read('workers/subscriptions/migrations/0010_module_clicks.sql');
+  const sw = read('sw.js');
+  const wwwSw = read('www/sw.js');
+
+  // 1. Service Worker cache version bumped to naprawnik-v5-52-etap2+ / v5-60+
+  assert.match(sw, /const CACHE='naprawnik-v5-\d+(-[a-z0-9-]+)?';/, 'sw.js musi mieć aktualną wersję cache naprawnik-v5-*');
+  assert.match(wwwSw, /const CACHE='naprawnik-v5-\d+(-[a-z0-9-]+)?-native';/, 'www/sw.js musi mieć aktualną wersję cache naprawnik-v5-*-native');
+
+  // 2. ZADANIE 1: Rozbudowa diagnostyki elektroniki i walidacja baz danych
+  for (const caseId of [
+    'tps-potentiometer-5v-diag',
+    'map-iap-sensor-efi-diag',
+    'ckp-pickup-thermal-cutout',
+    'ect-eot-ntc-sensor-diag',
+    'lambda-o2-sensor-closed-loop',
+    'efi-fuel-pump-relay-injector-limp',
+    'charging-3phase-1phase-vdrop-drain',
+    'steering-head-harness-chafing'
+  ]) {
+    assert.ok(html.includes(`"id": "${caseId}"`), 'Brak nowej karty elektroniki: ' + caseId);
+  }
+  for (const flowId of ['tpsMapDiag', 'ckpEctLambdaDiag', 'efiLimpPumpDiag', 'chargingDropDrainDiag']) {
+    assert.ok(html.includes(flowId + ':'), 'Brak nowej ścieżki TAK/NIE elektroniki: ' + flowId);
+  }
+
+  const mcCtx = { window: {} };
+  vm.runInNewContext(read('motocykle-multi-data.js'), mcCtx);
+  assert.equal(mcCtx.window.NAPRAWNIK_MULTICYL_DATA.validate().length, 0, 'Walidacja motocykle-multi-data.js nie może zwracać błędów');
+
+  const katCtx = { window: {} };
+  vm.runInNewContext(read('katalog-techniczny.js'), katCtx);
+  assert.ok(katCtx.window.NAPRAWNIK_KATALOG.records.length >= 240, 'Katalog techniczny powinien zawierać rozbudowane rekordy czujników i modeli');
+
+  // 3. ZADANIE 2: Poradniki „Jak łatwo zyskać moc” (2T 50/70, 4T 50–125, 250–600cc)
+  assert.ok(html.includes('const POWER_GUIDES = ['), 'Brak bazy POWER_GUIDES');
+  assert.ok(html.includes('function renderPowerGuides('), 'Brak widoku renderPowerGuides');
+  assert.ok(html.includes('pwr_2t_variator_ring') && html.includes('pwr_2t_exhaust_derestrict'), 'Brak poradników odblokowania 2T');
+  assert.ok(html.includes('pwr_4t_gy6_derestrict') && html.includes('pwr_4t_139fmb_125_gearing'), 'Brak poradników 4T 50/72/110/125cc');
+  assert.ok(html.includes('pwr_mid_250_600_restore'), 'Brak poradnika odzyskania mocy fabrycznej 250–600cc');
+
+  // 4. ZADANIE 3: Licznik kliknięć w moduły (Frontend + Worker + D1 + Admin Panel)
+  assert.match(clicksSql, /CREATE TABLE IF NOT EXISTS module_clicks/);
+  assert.ok(html.includes('function trackModuleClick(moduleId, label)'), 'Brak funkcji trackModuleClick w index.html');
+  assert.ok(billing.includes('window.npTrackModuleClick = function(moduleId, label)'), 'Brak npTrackModuleClick w billing.js');
+  assert.ok(billing.includes('Najczęściej klikane moduły (Ranking)'), 'Brak sekcji rankingu kliknięć w Panelu Admina');
+  assert.ok(billing.includes('window.npRefreshModuleClicks = async function()'), 'Brak przycisku odświeżania rankingu kliknięć');
+  assert.ok(worker.includes('url.pathname === "/api/analytics/click"'), 'Brak endpointu /api/analytics/click w Workerze');
+  assert.ok(worker.includes('url.pathname === "/api/admin/module-clicks"'), 'Brak endpointu /api/admin/module-clicks w Workerze');
+
+  // 5. ZADANIE 4: Darmowy Lokalny Asystent Offline (brak komunikatów o wyłączonym budżecie API + trafność silnika synonimów)
+  assert.ok(!html.includes('wróci po konfiguracji osobnego budżetu API'), 'Komunikat o wyłączonym budżecie API musi być usunięty');
+  assert.ok(html.includes('function computeOfflineAssistantMatches('), 'Brak silnika computeOfflineAssistantMatches');
+  assert.ok(html.includes('function renderOfflineAssistant('), 'Brak widoku renderOfflineAssistant');
+
+  const inlineScript = html.split('<script>')[1].split('</script>')[0];
+  const screenEl = { innerHTML: '', style: {}, scrollTop: 0, querySelectorAll() { return []; } };
+  const store = new Map();
+  const runtimeCtx = {
+    window: {},
+    navigator: { onLine: false },
+    location: { protocol: 'https:', hostname: 'localhost', search: '', pathname: '/' },
+    history: { replaceState() {}, pushState() {}, state: null },
+    localStorage: {
+      getItem(k) { return store.has(k) ? store.get(k) : null; },
+      setItem(k, v) { store.set(k, String(v)); },
+      removeItem(k) { store.delete(k); }
+    },
+    document: {
+      body: { classList: { toggle() {} } },
+      querySelector(sel) {
+        if (sel === '#screen') return screenEl;
+        if (['#clock', '#planBadge', '.frame', '#lockScreen'].includes(sel)) return { style: {}, textContent: '', innerHTML: '', querySelectorAll() { return []; } };
+        return null;
+      },
+      querySelectorAll() { return []; },
+      getElementById(id) { return id === 'screen' ? screenEl : null; },
+      addEventListener() {}
+    },
+    alert() {}, confirm() { return true; },
+    console, Date, Math, JSON, Set, Map, Array, Object, String, Number, RegExp, Promise, URL, URLSearchParams, encodeURIComponent, setTimeout() {}, clearTimeout() {}
+  };
+  runtimeCtx.window = runtimeCtx;
+  vm.runInNewContext(inlineScript, runtimeCtx, { filename: 'index-etap2.js' });
+  vm.runInNewContext(read('katalog-techniczny.js'), runtimeCtx);
+  vm.runInNewContext(read('motocykle-multi-data.js'), runtimeCtx);
+
+  const q1 = runtimeCtx.computeOfflineAssistantMatches('nie ma iskry na ciepłym', 5);
+  assert.ok(q1.length >= 3, 'Asystent offline powinien zwrócić TOP rozwiązania dla braku iskry na ciepłym');
+  assert.ok(q1.some(r => r.id.includes('ckp') || /impulsator|ciep/i.test(r.title)), 'Brak dopasowania CKP/impulsatora dla „nie ma iskry na ciepłym”');
+
+  const q2 = runtimeCtx.computeOfflineAssistantMatches('dusi się jak dam gazu', 5);
+  assert.ok(q2.length >= 3 && q2.some(r => /tps|gaznik|dusi|dlawi/i.test(r.hayTitle)), 'Brak dopasowania TPS/gaźnika dla „dusi się jak dam gazu”');
+
+  const q3 = runtimeCtx.computeOfflineAssistantMatches('nie ładuje aku', 5);
+  assert.ok(q3.length >= 3 && q3.some(r => /ladowan|regulator/i.test(r.hayTitle)), 'Brak dopasowania ładowania/regulatora dla „nie ładuje aku”');
+
+  const q4 = runtimeCtx.computeOfflineAssistantMatches('cbr nie kręci', 5);
+  assert.ok(q4.length >= 3 && q4.some(r => /cbr/i.test(r.title) || /rozrusznik|przekaznik|stopk/i.test(r.hayTitle)), 'Brak dopasowania dla „cbr nie kręci”');
+
+  // Sprawdź też lokalne zliczanie kliknięć przy nawigacji
+  runtimeCtx.nav('power', 'all');
+  const savedClicks = JSON.parse(store.get('naprawnik_module_clicks_local') || '{}');
+  assert.equal(savedClicks['power:all']?.clicks, 1, 'Nawigacja do modułu mocy powinna inkrementować licznik kliknięć');
+});
+
+test('NAPRAWNIK ETAP 3 — Interaktywny Stół Probierczy 3D (Three.js Offline, Fizyka Obwodów, Multimetr, Test Dymny, 6 Usterek i Precache)', () => {
+  const html = read('index.html');
+  const pwaSw = read('sw.js');
+  const apkSw = read('www/sw.js');
+  const WorkbenchSim = require('../workbench3d-sim.js');
+  const WorkbenchScene = require('../workbench3d-scene.js');
+
+  // 1. Weryfikacja lokalnego bundla Three.js (100% offline, bez linków CDN) oraz plików 3D w PWA + APK www/
+  const requiredThreeFiles = [
+    'vendor/three/three.module.js',
+    'vendor/three/OrbitControls.js',
+    'vendor/three/GLTFLoader.js',
+    'vendor/three/BufferGeometryUtils.js',
+    'vendor/three/RoomEnvironment.js',
+    'assets/models/electrical/manifest.json',
+    'workbench3d-sim.js',
+    'workbench3d-scene.js'
+  ];
+  for (const rel of requiredThreeFiles) {
+    assert.ok(fs.existsSync(path.join(root, rel)), `Brak pliku źródłowego 3D: ${rel}`);
+    assert.ok(fs.existsSync(path.join(root, 'www', rel)), `Brak zsynchronizowanego pliku 3D w APK www/: ${rel}`);
+    assert.ok(pwaSw.includes(`./${rel}`), `Plik ./${rel} musi być w PRECACHE sw.js`);
+    assert.ok(apkSw.includes(`./${rel}`), `Plik ./${rel} musi być w PRECACHE www/sw.js`);
+  }
+  assert.match(pwaSw, /const CACHE='naprawnik-v5-\d+(-[a-z0-9-]+)?';/, 'sw.js musi używać wersji naprawnik-v5-*');
+  assert.match(apkSw, /const CACHE='naprawnik-v5-\d+(-[a-z0-9-]+)?-native';/, 'www/sw.js musi używać wersji naprawnik-v5-*-native');
+  assert.ok(!read('workbench3d-scene.js').includes('https://'), 'workbench3d-scene.js nie może pobierać zasobów z zewnętrznego CDN');
+
+  // 2. Weryfikacja leniwego ładowania (lazy-loading), integracji UI i zwalniania WebGL w index.html
+  assert.ok(!html.includes('<script src="./workbench3d-scene.js">'), 'Moduł 3D musi ładować się leniwie (lazy-load), nie blokować startu aplikacji');
+  assert.ok(html.includes('function renderWorkbench3D()'), 'Brak funkcji renderWorkbench3D() w index.html');
+  assert.ok(html.includes('NaprawnikWorkbench3D.dispose()'), 'Brak zwalniania pamięci WebGL przy opuszczeniu widoku workbench3d');
+  assert.ok(Object.keys(WorkbenchScene.CAMERA_PRESETS).length === 6, 'Wymagane 6 presetów kamery 3D (Cały stół, Stator, CDI, Regulator, Świeca, Akumulator)');
+
+  // 3. Test logiki połączeń: wykrywanie iskry w poprawnym obwodzie i blokada gaszenia (Kill-Switch)
+  const sim = WorkbenchSim.createWorkbenchSimulation();
+  assert.equal(Object.keys(sim.COMPONENT_DEFS).length, 6, 'Stół musi definiować wszystkie 6 głównych podzespołów 3D');
+  assert.equal(Object.keys(sim.FAULT_MODES).length, 6, 'Symulator musi obsługiwać 6 trybów usterek');
+
+  sim.loadReferenceWiring();
+  assert.equal(sim.checkWiringStatus().ok, true, 'Wzorcowe okablowanie musi przechodzić walidację 100%');
+
+  // Przy wyłączonym zapłonie (OFF) stacyjka zwiera pin KILL do masy — brak iskry
+  const idleEval = sim.evaluateCircuit();
+  assert.equal(idleEval.hasSpark, false, 'Przy wyłączonym zapłonie iskra musi być nieaktywna');
+  assert.equal(idleEval.killActive, true, 'Stacyjka na OFF musi zwierać linię gaszenia CDI do masy');
+
+  // Włączenie zapłonu i kopnięcie startera -> mocna iskra + ładowanie 14.25V DC
+  const crankEval = sim.triggerKickstart(true);
+  assert.equal(crankEval.hasSpark, true, 'Poprawny obwód podczas rozruchu musi generować iskrę na świecy');
+  assert.equal(crankEval.isCharging, true, 'Poprawny obwód podczas pracy musi ładować akumulator');
+  assert.equal(crankEval.batteryVoltage, 14.25, 'Napięcie ładowania wzorcowego musi wynosić ~14.25 V DC');
+
+  // 4. Test odczytów Wirtualnego Multimetru dla wszystkich 6 trybów symulacji usterek
+  // A) Tryb 1: ok (układ sprawny)
+  sim.setMeterMode('20V_DC');
+  sim.setProbes('BAT_POS', 'BAT_NEG');
+  assert.equal(sim.measureMultimeter().display, '14.25');
+
+  sim.setMeterMode('200_OHM');
+  sim.setProbes('STATOR_PKP', 'STATOR_GND');
+  assert.equal(sim.measureMultimeter().display, '138.4', 'Sprawny impulsator musi mieć ~138.4 Ω');
+
+  sim.setMeterMode('20K_OHM');
+  sim.setProbes('PLUG_CAP', 'COIL_GND');
+  assert.equal(sim.measureMultimeter().display, '8.42', 'Sprawna cewka wtórna + fajka 5kΩ musi pokazywać ~8.42 kΩ');
+
+  sim.setMeterMode('BUZZER');
+  sim.setProbes('BAT_NEG', 'FRAME_GND');
+  assert.equal(sim.measureMultimeter().buzzer, true, 'Sprawna masa musi aktywować piszczyk ciągłości (Buzzer)');
+
+  // B) Tryb 2: open_gnd (urwana masa na ramie)
+  sim.setFaultMode('open_gnd');
+  sim.setMeterMode('BUZZER');
+  sim.setProbes('BAT_NEG', 'FRAME_GND');
+  assert.equal(sim.measureMultimeter().buzzer, false, 'Urwana masa ramy musi przerwać piszczyk między AKU− a RAMA GND');
+  assert.equal(sim.measureMultimeter().display, 'OL');
+
+  // C) Tryb 3: open_pickup (przerwany impulsator — OL i brak iskry)
+  sim.setFaultMode('open_pickup');
+  assert.equal(sim.evaluateCircuit().hasSpark, false, 'Przerwany impulsator musi zatrzymać iskrę');
+  sim.setMeterMode('200_OHM');
+  sim.setProbes('STATOR_PKP', 'STATOR_GND');
+  assert.equal(sim.measureMultimeter().display, 'OL', 'Przerwany impulsator musi pokazywać OL na omomierzu');
+  sim.setMeterMode('200V_AC');
+  assert.equal(sim.measureMultimeter().display, '0.0', 'Przerwany impulsator musi dawać 0.0 V AC');
+
+  // D) Tryb 4: stator_chg_short (przebicie cewki ładowania do masy)
+  sim.setFaultMode('stator_chg_short');
+  sim.setMeterMode('200V_AC');
+  sim.setProbes('STATOR_CHG', 'STATOR_GND');
+  assert.equal(sim.measureMultimeter().display, '0.2', 'Zwarta cewka ładowania musi dawać śladowe 0.2 V AC zamiast ~28 V');
+  assert.equal(sim.evaluateCircuit().isCharging, false, 'Zwarta cewka ładowania musi wyłączyć ładowanie akumulatora');
+
+  // E) Tryb 5: reg_overcharge (uszkodzony regulator — przeładowanie 17.80 V DC)
+  sim.setFaultMode('reg_overcharge');
+  sim.setMeterMode('20V_DC');
+  sim.setProbes('BAT_POS', 'BAT_NEG');
+  const overRead = sim.measureMultimeter();
+  assert.equal(overRead.display, '17.80', 'Uszkodzony regulator musi podawać 17.80 V DC');
+  assert.match(overRead.note, /PRZEŁADOWANIE/);
+
+  // F) Tryb 6: bad_coil_cap (przebicie fajki / cewki WN — brak iskry + OL na 20 kΩ)
+  sim.setFaultMode('bad_coil_cap');
+  assert.equal(sim.evaluateCircuit().hasSpark, false, 'Uszkodzona fajka/cewka WN musi powodować brak iskry');
+  sim.setMeterMode('20K_OHM');
+  sim.setProbes('PLUG_CAP', 'COIL_GND');
+  assert.equal(sim.measureMultimeter().display, 'OL', 'Przerwana fajka/cewka WN musi pokazywać OL na 20 kΩ');
+
+  // 5. Testy „Testu Dymnego” (wykrywanie zwarć i błędów podłączenia)
+  // Scenariusz 1: Zwarcie +12V za bezpiecznikiem bezpośrednio do masy GND -> przepala bezpiecznik 15A
+  sim.setFaultMode('ok');
+  sim.loadReferenceWiring();
+  sim.addWire('FUSE_OUT', 'FRAME_GND');
+  const shortRes = sim.evaluateCircuit();
+  assert.equal(shortRes.fuseBlown, true, 'Zwarcie +12V do GND musi przepalić bezpiecznik 15A');
+  assert.equal(shortRes.smokeEvent?.code, 'short_12v_gnd_fused');
+
+  // Wymiana bezpiecznika po usunięciu zwarcia przywraca sprawność
+  sim.removeWire('FRAME_GND--FUSE_OUT');
+  sim.replaceFuse();
+  assert.equal(sim.state.fuseBlown, false);
+
+  // Scenariusz 2: Podanie surowego AC ze statora na wejście +12V DC modułu CDI -> dym z CDI
+  sim.loadReferenceWiring();
+  sim.addWire('STATOR_HV', 'CDI_DC12');
+  const acToDcRes = sim.triggerKickstart(true);
+  assert.equal(acToDcRes.smokeEvent?.code, 'ac_into_dc_cdi', 'Podanie AC HV na pin +12V DC musi spalić przetwornicę CDI');
+  assert.equal(sim.state.damagedComponents.cdi, true);
+  assert.equal(acToDcRes.hasSpark, false);
+
+  // Scenariusz 3: Odwrotna polaryzacja akumulatora na regulatorze napięcia -> dym z regulatora
+  sim.clearWires();
+  sim.repairAllComponents();
+  sim.addWire('BAT_POS', 'REG_GND');
+  sim.addWire('BAT_NEG', 'REG_DC_OUT');
+  const revRegRes = sim.triggerKickstart(true);
+  assert.equal(revRegRes.smokeEvent?.code, 'reverse_polarity_reg', 'Odwrotna polaryzacja akumulatora musi uszkodzić regulator');
+  assert.equal(sim.state.damagedComponents.regulator, true);
+
+  // Scenariusz 4: Podanie stałego +12V DC na impulsator CKP -> spalenie impulsatora
+  sim.clearWires();
+  sim.repairAllComponents();
+  sim.addWire('BAT_POS', 'STATOR_PKP');
+  const pkpBurnRes = sim.evaluateCircuit();
+  assert.equal(pkpBurnRes.smokeEvent?.code, 'dc12_on_pickup');
+  assert.equal(sim.state.damagedComponents.stator, true);
+});
+
+test('NAPRAWNIK ETAP 4 — Market Multi-Partner (6 Kategorii Moto, PARTNER_CONFIG), Banery Tematyczne Kart i Sloty Brandingu (assets/brand/)', () => {
+  const html = read('index.html');
+  const pwaSw = read('sw.js');
+  const apkSw = read('www/sw.js');
+  const marketUi = read('affiliate/market-ui.js');
+  const partnersJson = JSON.parse(read('affiliate/market-partners.json'));
+  const MarketCatalog = require('../affiliate/market-catalog.js');
+
+  // 1. Weryfikacja Service Workera naprawnik-v5-* oraz precache nowych plików
+  assert.match(pwaSw, /const CACHE='naprawnik-v5-\d+(-[a-z0-9-]+)?';/, 'sw.js musi mieć cache naprawnik-v5-*');
+  assert.match(apkSw, /const CACHE='naprawnik-v5-\d+(-[a-z0-9-]+)?-native';/, 'www/sw.js musi mieć cache naprawnik-v5-*-native');
+  for (const rel of ['affiliate/market-catalog.js', 'affiliate/market-partners.json', 'assets/brand/README.txt']) {
+    assert.ok(fs.existsSync(path.join(root, rel)), `Brak pliku źródłowego Etapu 4: ${rel}`);
+    assert.ok(fs.existsSync(path.join(root, 'www', rel)), `Brak zsynchronizowanego pliku w www/: ${rel}`);
+    assert.ok(pwaSw.includes(`./${rel}`), `Brak ./${rel} w PRECACHE sw.js`);
+    assert.ok(apkSw.includes(`./${rel}`), `Brak ./${rel} w PRECACHE www/sw.js`);
+  }
+
+  // 2. Weryfikacja centralnego PARTNER_CONFIG, 6 kategorii motocyklowych i pozycji katalogu
+  assert.ok(Array.isArray(partnersJson.partners) && partnersJson.partners.length >= 5, 'market-partners.json musi definiować partnerów i sloty moto');
+  const expectedCatIds = ['engine_2t_4t', 'carb_fuel', 'elec_ignition', 'drive_cvt_chain', 'oils_chem', 'tools_diag'];
+  assert.deepEqual(MarketCatalog.MARKET_CATEGORIES.map(c => c.id), expectedCatIds, 'Wymagane dokładnie 6 kategorii warsztatowo-motocyklowych');
+
+  const items = MarketCatalog.MARKET_CATALOG_ITEMS;
+  assert.ok(items.length >= 20, `Katalog Marketu musi zawierać min. 20 pozycji warsztatowych, znaleziono: ${items.length}`);
+
+  // Każda z 6 kategorii musi mieć produkty z polami partnerId, category, vehicleType i opisem „Do czego w warsztacie”
+  for (const catId of expectedCatIds) {
+    const inCat = MarketCatalog.filterCatalogItems(items, { category: catId });
+    assert.ok(inCat.length >= 3, `Kategoria ${catId} musi zawierać co najmniej 3 produkty warsztatowe`);
+  }
+  for (const it of items) {
+    assert.ok(MarketCatalog.PARTNER_CONFIG[it.partnerId], `Nieznany partnerId: ${it.partnerId}`);
+    assert.ok(['skuter', 'moto', 'uniwersalne'].includes(it.vehicleType), `Nieprawidłowy vehicleType w ${it.id}: ${it.vehicleType}`);
+    assert.ok(typeof it.workshopUse === 'string' && it.workshopUse.length >= 25, `Brak opisu warsztatowego w ${it.id}`);
+    // Zakaz fałszywych/niebezpiecznych linków: affiliateUrl może być tylko null albo zweryfikowanym HTTPS WebePartners
+    if (it.affiliateUrl !== null) {
+      assert.match(it.affiliateUrl, /^https:\/\/webep1\.com\//, `Niezweryfikowany link w ${it.id}`);
+    } else {
+      assert.equal(typeof it.needsPartnerLink, 'boolean', `Brak jawnej flagi needsPartnerLink w ${it.id}`);
+    }
+  }
+
+  // Weryfikacja 1-liniowej aktywacji partnera w PARTNER_CONFIG (symulacja wpisania umowy)
+  const motolakItem = items.find(x => x.partnerId === 'motolak');
+  assert.equal(MarketCatalog.resolvePartnerOffer(motolakItem).url, 'https://webep1.com/go/37a852f559');
+  const slotItem = items.find(x => x.partnerId === 'scooter_tuning_pl');
+  assert.equal(MarketCatalog.resolvePartnerOffer(slotItem).url, null, 'Przed podpisaniem umowy slot nie może generować fałszywego URL');
+
+  // Filtracja po frazie, typie pojazdu i partnerze + UI Marketu z trackModuleClick i CTA
+  assert.ok(MarketCatalog.filterCatalogItems(items, { query: 'PHBG', vehicleType: 'skuter' }).length >= 1);
+  assert.ok(MarketCatalog.filterCatalogItems(items, { query: 'płytki zaworowe', vehicleType: 'moto' }).length >= 1);
+  assert.ok(marketUi.includes('OTWÓRZ OFERTĘ ↗'), 'Brak mocnego przycisku CTA w market-ui.js');
+  assert.ok(marketUi.includes('trackModuleClick'), 'Kliknięcia ofert i kategorii Marketu muszą być podpięte pod trackModuleClick');
+  assert.ok(html.includes('<script src="./affiliate/market-catalog.js"></script>'), 'index.html musi ładować market-catalog.js');
+
+  // 3. Weryfikacja stylów wysokiego kontrastu i mini-banerów tematycznych kafelków/sekcji
+  for (const theme of ['orange', 'cyan', 'gold', 'emerald']) {
+    assert.ok(html.includes(`data-bento-theme="${theme}"`), `Brak motywu tematycznego Bento: ${theme}`);
+  }
+  assert.ok(html.includes('dash-panel--recent') && html.includes('dash-panel--reminders'), 'Ostatnia aktywność i Przypomnienia muszą mieć odrębne style tematyczne');
+  assert.ok(html.includes('sec-mini-banner'), 'Sekcje w Garażu, Ustawieniach i Partnerach muszą posiadać mini-banery nagłówkowe');
+
+  // 4. Weryfikacja centralnych zmiennych CSS i slotów brandingu pod podmianę tła i logo zero-code
+  assert.ok(html.includes("--app-bg-image:url('./assets/brand/app-bg.webp')"), 'Brak zmiennej CSS --app-bg-image');
+  assert.ok(html.includes('--app-bg-overlay:'), 'Brak konfigurowalnej warstwy przyciemniającej --app-bg-overlay');
+  assert.ok(html.includes("--app-logo-main:url('./assets/brand/logo-main.webp')"), 'Brak zmiennej CSS --app-logo-main');
+  assert.ok(html.includes('src="./assets/brand/logo-main.webp"'), 'Brak slotu <img> dla głównego logo z fallbackiem');
+  const brandReadme = read('assets/brand/README.txt');
+  assert.ok(brandReadme.includes('app-bg.webp') && brandReadme.includes('logo-main.webp'), 'README.txt w assets/brand/ musi opisywać wymiary i nazwy plików tła oraz logo');
+});
+
+test('NAPRAWNIK ETAP 5 — Optymalizacja wydajności (Debounce, Paginacja 610 modeli, Lazy/Defer, SW Etap 5 SWR) i Dokumentacja', () => {
+  const html = read('index.html');
+  const pwaSw = read('sw.js');
+  const apkSw = read('www/sw.js');
+
+  // 1. Service Worker v5.60 + nieblokujący precache 3D w PWA + Stale-While-Revalidate dla statyków
+  assert.ok(pwaSw.includes("const CACHE='naprawnik-v5-60';"), 'sw.js musi mieć cache naprawnik-v5-60');
+  assert.ok(apkSw.includes("const CACHE='naprawnik-v5-60-native';"), 'www/sw.js musi mieć cache naprawnik-v5-60-native');
+  assert.ok(pwaSw.includes('const LAZY_3D_PRECACHE=['), 'sw.js musi wydzielać paczkę 3D do nieblokującego LAZY_3D_PRECACHE');
+  const criticalPreMatch = pwaSw.match(/const PRECACHE=\[([\s\S]*?)\];/);
+  assert.ok(criticalPreMatch && !criticalPreMatch[1].includes('vendor/three/three.module.js'), 'Krytyczny PRECACHE w sw.js nie powinien blokować instalacji ciężkim three.module.js');
+  assert.ok(pwaSw.includes('caches.match(e.request).then(cached=>'), 'Statyki w sw.js powinny korzystać ze Stale-While-Revalidate');
+
+  // 2. Debounce, porcjowanie 610 modeli, lazy images i defer
+  assert.ok(html.includes('function _npDebounce('), 'Brak funkcji _npDebounce w index.html');
+  assert.ok(html.includes('const CATALOG_PAGE_SIZE = 60;'), 'Katalog 610 modeli musi być porcjowany (CATALOG_PAGE_SIZE = 60)');
+  assert.ok(html.includes('function loadMoreCatalogCards()'), 'Brak przycisku/funkcji doczytywania kolejnych kart Katalogu');
+  assert.ok(html.includes('src="./vin-decoder.js" defer'), 'vin-decoder.js powinien mieć atrybut defer');
+  assert.ok(html.includes('src="./affiliate/market-ui.js" defer'), 'market-ui.js powinien mieć atrybut defer');
+  assert.ok(html.includes('<img class="mod6-img" src="${mod.image}" alt="${escapeHtml(mod.title)}" loading="lazy" decoding="async">'), 'Karty modułów muszą mieć loading="lazy" decoding="async"');
+
+  // 3. Dokumentacja końcowa w głównym katalogu
+  const changelog = read('CHANGELOG_PRZEBUDOWA.md');
+  const manual = read('INSTRUKCJA_NAPRAWNIK.md');
+  for (const needle of ['ETAP 1', 'ETAP 2', 'ETAP 3', 'ETAP 4', 'ETAP 5', 'PRZED vs PO']) {
+    assert.ok(changelog.includes(needle), `CHANGELOG_PRZEBUDOWA.md musi zawierać sekcję: ${needle}`);
+  }
+  for (const needle of ['Czym jest NAPRAWNIK', 'Stół Probierczy 3D', 'FREE_ACCESS_MODE', 'PARTNER_CONFIG', '0010_module_clicks.sql', 'assets/brand/']) {
+    assert.ok(manual.includes(needle), `INSTRUKCJA_NAPRAWNIK.md musi zawierać sekcję: ${needle}`);
+  }
+});
+
+
+
 

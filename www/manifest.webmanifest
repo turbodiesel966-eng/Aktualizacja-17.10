@@ -2,7 +2,7 @@
   "id": "./",
   "name": "NAPRAWNIK — Warsztat i Diagnostyka",
   "short_name": "NAPRAWNIK",
-  "description": "Diagnostyka skuterów i motocykli, katalog techniczny, checklisty oraz kartoteka warsztatowa.",
+  "description": "NAPRAWNIK v5.60 — diagnostyka 2T/4T i motocykli 1–4+ cyl. (610 modeli), Stół Probierczy 3D, Lokalny Asystent Offline, momenty Nm i kartoteka warsztatowa.",
   "lang": "pl",
   "dir": "ltr",
   "start_url": "./",
