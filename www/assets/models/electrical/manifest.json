@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "description": "Opcjonalne modele .glb dla Stołu Probierczego 3D NAPRAWNIK. Jeśli klucz podzespołu (stator, cdi, regulator, coil_plug, battery_fuse, ignition_ground) wskazuje ścieżkę .glb, GLTFLoader podmieni proceduralny model PBR.",
+  "models": {}
+}
+

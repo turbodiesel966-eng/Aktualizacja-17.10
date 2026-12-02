@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 2,
+  "description": "Centralna tabela partnerów NAPRAWNIK MARKET. Po podpisaniu umowy ze sklepem motocyklowym uzupełnij baseAffiliateUrl / searchUrlTemplate w affiliate/market-catalog.js (PARTNER_CONFIG) oraz tutaj.",
+  "partners": [
+    {
+      "id": "tooles",
+      "name": "Tooles.pl",
+      "network": "WebePartners",
+      "status": "active",
+      "focus": "Narzędzia warsztatowe, ściągacze, kompresjometry i wyposażenie serwisu",
+      "hasDirectLinks": true,
+      "baseAffiliateUrl": "https://naprawnik-market-live.turbodiesel966.workers.dev"
+    },
+    {
+      "id": "motolak",
+      "name": "Motolak",
+      "network": "WebePartners",
+      "status": "active",
+      "focus": "Lakiery, zaprawki, zmywacze, podkłady epoksydowe i chemia warsztatowa",
+      "hasDirectLinks": true,
+      "baseAffiliateUrl": "https://webep1.com/go/37a852f559"
+    },
+    {
+      "id": "gadzetyrajdowe",
+      "name": "Gadżety Rajdowe",
+      "network": "WebePartners",
+      "status": "active",
+      "focus": "Akcesoria motocyklowe, tuning optyczny i wyposażenie garażu",
+      "hasDirectLinks": true,
+      "baseAffiliateUrl": "https://naprawnik-market-live.turbodiesel966.workers.dev"
+    },
+    {
+      "id": "moto_parts_pl",
+      "name": "Sklep Części Moto 1–4 Cyl. (Slot Partnerski)",
+      "network": "Program afiliacyjny części moto (np. GMoto / Larsson / Inter Cars Moto)",
+      "status": "awaiting_contract",
+      "focus": "Części silnikowe 4T/2T, elektryka, napędy łańcuchowe, oleje i filtry",
+      "hasDirectLinks": false,
+      "baseAffiliateUrl": "",
+      "affiliateParam": "utm_source=naprawnik&aff_id=WPISZ_ID_PARTNERA"
+    },
+    {
+      "id": "scooter_tuning_pl",
+      "name": "Sklep Skutery & Tuning 2T/4T (Slot Partnerski)",
+      "network": "Program afiliacyjny skuter/motorower (np. Mieloch / JackMotors)",
+      "status": "awaiting_contract",
+      "focus": "Cylindry 50/70cc, gaźniki PHBG/PWK, dysze, wariatory, paski CVT i zapłony CDI",
+      "hasDirectLinks": false,
+      "baseAffiliateUrl": "",
+      "affiliateParam": "ref=naprawnik"
+    }
+  ]
+}
+

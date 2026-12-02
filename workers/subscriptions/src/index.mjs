@@ -26,6 +26,7 @@ const RATE_LIMITS = Object.freeze({
   billingPortal: Object.freeze({ maxRequests: 10, windowSeconds: 15 * 60 }),
   oneTimeCheckout: Object.freeze({ maxRequests: 5, windowSeconds: 60 * 60 }),
   analyticsVisits: Object.freeze({ maxRequests: 20, windowSeconds: 60 }),
+  moduleClicks: Object.freeze({ maxRequests: 120, windowSeconds: 60 }),
   promoRedemptions: Object.freeze({ maxRequests: 5, windowSeconds: 15 * 60 }),
   adminWrites: Object.freeze({ maxRequests: 30, windowSeconds: 60 * 60 }),
   adminBootstrap: Object.freeze({ maxRequests: 5, windowSeconds: 60 * 60 }),
@@ -1661,6 +1662,70 @@ async function trackVisit(request, env) {
   return json({ ok: true });
 }
 
+async function trackModuleClickEvent(request, env) {
+  if (request.method !== "POST") return err("Method not allowed", 405);
+  const body = await readJson(request, 2048);
+  const rawId = typeof body?.moduleId === "string" ? body.moduleId.trim() : "";
+  const rawLabel = typeof body?.label === "string" ? body.label.trim() : "";
+  if (!/^[A-Za-z0-9_:/.-]{1,80}$/.test(rawId) || !isString(rawLabel, 140)) {
+    return err("Invalid module click payload", 400);
+  }
+  const limited = await enforceRateLimit(
+    request,
+    env,
+    "analytics-click",
+    request.headers.get("CF-Connecting-IP") || "unknown",
+    RATE_LIMITS.moduleClicks
+  );
+  if (limited) return limited;
+  const now = nowSeconds();
+  try {
+    await env.DB.prepare(`INSERT INTO module_clicks (module_id, label, clicks, last_clicked_at)
+      VALUES (?, ?, 1, ?)
+      ON CONFLICT(module_id) DO UPDATE SET
+        label = excluded.label,
+        clicks = module_clicks.clicks + 1,
+        last_clicked_at = MAX(module_clicks.last_clicked_at, excluded.last_clicked_at)`)
+      .bind(rawId, rawLabel, now)
+      .run();
+  } catch (e) {
+    const msg = String(e?.message || "");
+    if (/no such table/i.test(msg)) return json({ ok: false, reason: "migration_pending" }, 202);
+    throw e;
+  }
+  return json({ ok: true });
+}
+
+async function getAdminModuleClicks(env, url) {
+  const rawLimit = Number(url?.searchParams?.get("limit") || 50);
+  const limit = Number.isSafeInteger(rawLimit) ? Math.min(100, Math.max(1, rawLimit)) : 50;
+  try {
+    const [{ results = [] }, totalRow] = await Promise.all([
+      env.DB.prepare(`SELECT module_id, label, clicks, last_clicked_at
+        FROM module_clicks
+        ORDER BY clicks DESC, last_clicked_at DESC
+        LIMIT ?`).bind(limit).all(),
+      env.DB.prepare("SELECT COALESCE(SUM(clicks), 0) AS total FROM module_clicks").first()
+    ]);
+    return json({
+      generatedAt: new Date(nowSeconds() * 1000).toISOString(),
+      totalClicks: Number(totalRow?.total || 0),
+      modules: results.map((row, idx) => ({
+        rank: idx + 1,
+        moduleId: row.module_id,
+        label: row.label,
+        clicks: Number(row.clicks || 0),
+        lastClickedAt: Number(row.last_clicked_at || 0)
+      }))
+    });
+  } catch (e) {
+    if (/no such table/i.test(String(e?.message || ""))) {
+      return json({ generatedAt: new Date(nowSeconds() * 1000).toISOString(), totalClicks: 0, modules: [], migrationPending: true });
+    }
+    throw e;
+  }
+}
+
 async function readUserData(env, auth, url) {
   const key = url.searchParams.get("key");
   if (key) {
@@ -2596,6 +2661,8 @@ export default {
         }
       } else if (url.pathname === "/api/analytics/visit") {
         response = await trackVisit(request, env);
+      } else if (url.pathname === "/api/analytics/click") {
+        response = await trackModuleClickEvent(request, env);
       } else if (url.pathname === "/api/promo/redeem") {
         const auth = await authenticate(request, env);
         if (!auth) response = err("Unauthorized", 401);
@@ -2620,6 +2687,13 @@ export default {
         else {
           const denied = await requireAdminResponse(env, auth);
           response = denied || await getAdminStats(env);
+        }
+      } else if (url.pathname === "/api/admin/module-clicks" && request.method === "GET") {
+        const auth = await authenticate(request, env);
+        if (!auth) response = err("Unauthorized", 401);
+        else {
+          const denied = await requireAdminResponse(env, auth);
+          response = denied || await getAdminModuleClicks(env, url);
         }
       } else if (url.pathname === "/api/admin/photo-budget" && request.method === "GET") {
         const auth = await authenticate(request, env);
@@ -2731,6 +2805,6 @@ export default {
   },
 };
 
-export { authenticate, allowedOrigin, billingReturnPage, isNativeAppRequest, enforceRateLimit, requiredTierForDataKey, safeReturnUrl, isReservedDataKey, isSubscriptionLifecycleEvent, graceUntilForFailedInvoice, checkoutLockAction, ensureStripeCustomerLink, checkout, oneTimeCheckout, oneTimePriceMap, validateStripeOneTimePrice, handleWebhook, photoDiagnosis, createBillingPortalSession, readBodyLimited, supportedImageBytes, responseOutputText, isAdminUser, bootstrapAdmin, createAdminDeviceLink, adminMobileLogin, getAdminStats, listAdminPromoRedemptions, createAdminPromo, redeemPromo, trackVisit, recalcUserTier, diagnoseStripeConfig, reservePhotoBudget, settlePhotoBudget, photoBudgetConfig, estimatePhotoCostMicrousd, photoImageDimensions, photoMonthStart, getAdminPhotoBudget, grantOneTimePurchaseFromWebhook, getUsage, postUsageConsume, postUsageRefund, userPlanContext, AFFILIATE_PLANS, sendAdminNotification, createAffiliateCheckout, grantAffiliatePlanFromWebhook, buyProWithWallet, getWalletStatus, requestWalletPayout };
+export { authenticate, allowedOrigin, billingReturnPage, isNativeAppRequest, enforceRateLimit, requiredTierForDataKey, safeReturnUrl, isReservedDataKey, isSubscriptionLifecycleEvent, graceUntilForFailedInvoice, checkoutLockAction, ensureStripeCustomerLink, checkout, oneTimeCheckout, oneTimePriceMap, validateStripeOneTimePrice, handleWebhook, photoDiagnosis, createBillingPortalSession, readBodyLimited, supportedImageBytes, responseOutputText, isAdminUser, bootstrapAdmin, createAdminDeviceLink, adminMobileLogin, getAdminStats, getAdminModuleClicks, listAdminPromoRedemptions, createAdminPromo, redeemPromo, trackVisit, trackModuleClickEvent, recalcUserTier, diagnoseStripeConfig, reservePhotoBudget, settlePhotoBudget, photoBudgetConfig, estimatePhotoCostMicrousd, photoImageDimensions, photoMonthStart, getAdminPhotoBudget, grantOneTimePurchaseFromWebhook, getUsage, postUsageConsume, postUsageRefund, userPlanContext, AFFILIATE_PLANS, sendAdminNotification, createAffiliateCheckout, grantAffiliatePlanFromWebhook, buyProWithWallet, getWalletStatus, requestWalletPayout };
 
 

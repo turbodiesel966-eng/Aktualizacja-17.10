@@ -41,7 +41,13 @@ test('Moduły wspólne są w 100% identyczne bajt po bajcie między root a www/'
     'katalog-techniczny.js',
     'druciarstwo.js',
     'platform-adapter.js',
-    'vin-decoder.js'
+    'vin-decoder.js',
+    'workbench3d-sim.js',
+    'workbench3d-scene.js',
+    'affiliate/market-catalog.js',
+    'affiliate/market-partners.json',
+    'affiliate/market-ui.js',
+    'assets/brand/README.txt'
   ];
 
   for (const file of filesToCompare) {

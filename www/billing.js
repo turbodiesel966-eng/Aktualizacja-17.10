@@ -54,6 +54,9 @@
     warsztat: { month: '29 zł / miesiąc', year: '300 zł / rok (oszczędzasz 48 zł)' }
   };
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+  function isFreeAccessMode() {
+    return Boolean(typeof window !== 'undefined' && window.FREE_ACCESS_MODE === true);
+  }
   let verifiedLicenseState = null;
   let adminTierOverride = null;
   let userUsedOneTimePackages = [];
@@ -82,6 +85,20 @@
   }
   Object.defineProperty(window, 'naprawnikGetVerifiedLicense', {
     value: function() {
+      if (isFreeAccessMode()) {
+        if (verifiedLicenseState && verifiedLicenseState.isAdmin && adminTierOverride && Object.prototype.hasOwnProperty.call(ORDER, adminTierOverride)) {
+          if (adminTierOverride === 'amator') return null;
+          return { ...verifiedLicenseState, tier: adminTierOverride };
+        }
+        return {
+          tier: 'warsztat',
+          exp: 4102444800000,
+          token: tokenGet() || '',
+          verified: true,
+          isAdmin: Boolean(verifiedLicenseState && verifiedLicenseState.isAdmin),
+          freeAccessMode: true
+        };
+      }
       if (verifiedLicenseState && Number(verifiedLicenseState.exp) <= Date.now()) {
         verifiedLicenseState = null;
         adminTierOverride = null;
@@ -321,6 +338,10 @@
   }
 
   async function checkout(tier, interval) {
+    if (isFreeAccessMode()) {
+      alert('Promocja: wszystkie funkcje PRO i WARSZTAT są obecnie odblokowane za darmo — zakup nie jest wymagany.');
+      return;
+    }
     if (!['pro', 'warsztat'].includes(tier) || !['month', 'year'].includes(interval)) return;
     if (checkoutInFlight) return;
     checkoutInFlight = true;
@@ -344,6 +365,10 @@
   }
 
   async function checkoutOneTime(tier, durationDays) {
+    if (isFreeAccessMode()) {
+      alert('Promocja: wszystkie funkcje PRO i WARSZTAT są obecnie odblokowane za darmo — zakup nie jest wymagany.');
+      return;
+    }
     if (!['pro', 'warsztat'].includes(tier) || Number(durationDays) !== 7) return;
     if (!API) { alert('Płatności są wyłączone dla tej domeny. Otwórz oficjalną aplikację NAPRAWNIK.'); return; }
     if (checkoutInFlight) return;
@@ -523,7 +548,7 @@
               '<div style="font-size:11.5px;color:#cbd5e1;margin-bottom:6px">Bonus startowy: <b id="npWalletBonusVal" style="color:#f8fafc">' + esc(bonusBalStr) + ' zł</b> + Prowizje: <b id="npWalletCashSubVal" style="color:#10b981">' + esc(cashBalStr) + ' zł</b></div>' +
               '<small style="display:block;color:#67e8f9;line-height:1.45;font-size:11px">Masz 10 zł bonusu na start! Uzbieraj 39 zł, aby odblokować Miesiąc PRO za darmo</small>' +
             '</div>' +
-            '<button type="button" class="btn" style="border:1.5px solid #06b6d4;background:rgba(6,182,212,0.15);color:#67e8f9;font-weight:900;margin-top:10px;margin-bottom:0" onclick="window.npBuyProFromWallet && window.npBuyProFromWallet()">💎 Odblokuj PRO 30 dni z portfela (39 zł)</button>' +
+            '<button type="button" class="btn' + (isFreeAccessMode() ? ' free-mode-hide-paywall' : '') + '" style="border:1.5px solid #06b6d4;background:rgba(6,182,212,0.15);color:#67e8f9;font-weight:900;margin-top:10px;margin-bottom:0" onclick="window.npBuyProFromWallet && window.npBuyProFromWallet()">💎 Odblokuj PRO 30 dni z portfela (39 zł)</button>' +
           '</div>' +
         '</div>' +
         '<div class="entry" style="border:1.5px dashed #eab308;background:linear-gradient(90deg,rgba(234,179,8,0.10),rgba(6,182,212,0.08));padding:12px;border-radius:14px;margin-top:10px">' +
@@ -559,7 +584,7 @@
       '</div>';
 
     const pricingTabsHtml =
-      '<div class="card" style="border:2px solid #334155;background:linear-gradient(160deg,#0f172a 0%,#1e293b 100%);border-radius:18px;padding:15px;margin-bottom:12px">' +
+      '<div id="npFreeHidePricingTabs" class="card' + (isFreeAccessMode() ? ' free-mode-hide-paywall' : '') + '" style="border:2px solid #334155;background:linear-gradient(160deg,#0f172a 0%,#1e293b 100%);border-radius:18px;padding:15px;margin-bottom:12px">' +
         '<h2 style="margin:0 0 4px;color:#f8fafc">🚀 Wybierz Pakiet: PRO lub WARSZTAT VIP (7 / 30 / 365 dni)</h2>' +
         '<p style="font-size:12px;color:#94a3b8;margin:0 0 12px">Przełącz linię pakietów poniżej. Wszystkie ceny reagują na żywo na wpisany wyżej kod rabatowy (-20%).</p>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:14px">' +
@@ -632,6 +657,10 @@
   };
 
   window.npStartAffiliateCheckout = async function(planKey, customPromoCode) {
+    if (isFreeAccessMode()) {
+      alert('Promocja: wszystkie funkcje PRO i WARSZTAT są obecnie odblokowane za darmo — zakup nie jest wymagany.');
+      return;
+    }
     if (!['pro_7d', 'pro_30d', 'pro_365d', 'workshop_7d', 'workshop_30d', 'workshop_365d', 'weekend', 'month', 'year', 'workshop'].includes(planKey)) return;
     if (!API) { alert('Płatności są wyłączone dla tej domeny. Otwórz oficjalną aplikację NAPRAWNIK.'); return; }
     if (checkoutInFlight) return;
@@ -728,6 +757,10 @@
   };
 
   window.npBuyProFromWallet = async function() {
+    if (isFreeAccessMode()) {
+      alert('Promocja: wszystkie funkcje PRO i WARSZTAT są obecnie odblokowane za darmo — odblokowywanie z portfela nie jest wymagane.');
+      return;
+    }
     const proCost = 39.00;
     if (!API) { alert('Płatności są wyłączone dla tej domeny. Otwórz oficjalną aplikację NAPRAWNIK.'); return; }
     if (cachedWalletState) {
@@ -1033,7 +1066,7 @@
       discord: [
         '🚀 **NAPRAWNIK v5.51 — Cyfrowy Mózg Warsztatu Motocyklowego (APK Offline + PWA)** 🛵🔧',
         'Szukasz momentów dokręcania (Nm), luzów zaworowych, pinoutów CDI, doboru dysz/rolek CVT albo schematu instalacji?',
-        '✅ **Baza ponad 480 modeli i wariantów (skutery 2T/4T, crossy, ATV i Maxi)** + 229 rekordów OEM + 47 procedur A–H + kalkulatory 3D (HUD, Squish, Gaźnik, CVT) — za darmo w planie AMATOR (100% offline w APK!).',
+        '✅ **Baza ponad 480 modeli i wariantów (skutery 2T/4T, crossy, ATV i Maxi)** + 229 rekordów OEM + 47 procedur A–H + kalkulatory 3D (Momenty Nm, Squish, Gaźnik, CVT) — za darmo w planie AMATOR (100% offline w APK!).',
         '🎁 **Portfel BLIK:** Odbierz **10 zł bonusu na start**, wpisz kod rabatowy **`' + userCode + '`** (**-20% zniżki** na PRO i WARSZTAT VIP) i zgarniaj **30% prowizji (do 132 zł) na BLIK**!',
         '👉 **Pobierz APK / Galeria v5.51:** ' + downloadUrl,
         '👉 **Uruchom w przeglądarce (PWA):** ' + pwaUrl
@@ -1045,7 +1078,7 @@
         '- Baza ponad 480 modeli i wariantów (skutery 2T/4T, crossy, ATV i Maxi) oraz 229 rekordów OEM (2 284 parametry serwisowe: luzy zaworowe, momenty Nm, dysze, rolki, paski, świece)',
         '- Elektroniczne Laboratorium pomiarowe + 12 procedur multimetrem + 10 interaktywnych pinoutów CDI/regulatorów + 7 schematów SVG z zoomem',
         '- 37 drzew objawowych 2T/4T, 10 ścieżek decyzyjnych TAK/NIE, 47 procedur w 8 działach A-H (R2/R3/R4/V2/V4/Boxer/ATV) oraz 91 kodów OBD/EFI Blink',
-        '- Kalkulatory: Squish & CR, Stroiciel Gaźnika, Tuning CVT, Płytki zaworowe (Shim Calculator), Tryb HUD i Dekoder VIN (70 kodów WMI)',
+        '- Kalkulatory: Squish & CR, Stroiciel Gaźnika, Tuning CVT, Płytki zaworowe (Shim Calculator), Tabele Momentów Nm (1–4 cyl.) i Dekoder VIN (70 kodów WMI)',
         '',
         'Plan AMATOR jest całkowicie darmowy (bez rejestracji i bez reklam). Jeśli ktoś chce odblokować pakiety PRO lub WARSZTAT VIP (karty zleceń PDF, marża, 91 kodów OBD, pinouty PRO), na start w portfelu jest 10 zł bonusu, a kod ' + userCode + ' obniża cenę wszystkich pakietów o -20%.',
         '',
@@ -1117,7 +1150,7 @@
         '✅ 229 rekordów OEM (2 284 parametry: momenty Nm, luzy, dysze, CVT)',
         '✅ 37 drzew objawowych 2T/4T + 10 ścieżek TAK/NIE + 47 procedur A–H',
         '✅ Elektroniczne Lab, 10 pinoutów CDI/Reg i 7 schematów SVG',
-        '✅ Kalkulatory 3D: Tryb HUD, Squish/CR, Gaźnik, Tuning CVT, VIN',
+        '✅ Kalkulatory 3D: Momenty Nm, Squish/CR, Gaźnik, Tuning CVT, VIN',
         '✅ Druciarstwo Ultimate (47 patentów) + Zlecenia Warsztatowe PDF'
       ];
       ctx.fillStyle = '#131d36';
@@ -1245,11 +1278,17 @@
         '</div>';
       activation = activation + usageCard;
     }
+    const freePromoNotice = isFreeAccessMode()
+      ? '<div class="card" style="border-color:#00f57a"><h2 style="color:#00f57a">🎁 Pełny dostęp aktywny</h2><p style="font-size:13px;font-weight:700;line-height:1.5">Promocja: wszystkie funkcje PRO i WARSZTAT są obecnie odblokowane za darmo</p></div>'
+      : '';
     root.innerHTML = (typeof back === 'function' ? back() : '') +
       affiliatePackagesHtml +
+      freePromoNotice +
+      '<div class="' + (isFreeAccessMode() ? 'free-mode-hide-paywall' : '') + '">' +
       '<div class="card"><h2>💎 Plany NAPRAWNIK</h2><p style="font-size:12px;line-height:1.5">AMATOR to bezpłatna diagnostyka i pomiary (1 pojazd) oraz Baza ponad 480 modeli i wariantów (skutery 2T/4T, crossy, ATV i Maxi). PRO to 3 pojazdy, 150 pomiarów z automatyczną diagnozą, 50 dobierań części i zdjęć (analiza zdjęć AI jest chwilowo wyłączona — Chwilowo niedostępne / Wkrótce) oraz kopia w chmurze. WARSZTAT to kompleksowe narzędzie: zlecenia, PDF z podpisem klienta, do 500 pojazdów, 5000 pomiarów i 30 nowych zleceń/mc. Subskrypcją zarządzasz w portalu Stripe.</p></div>' +
       activation + card('amator') + card('pro') + card('warsztat') + oneTimePackages +
-      '<div class="card"><small style="color:var(--dim)">Dostęp PRO/WARSZTAT jest sprawdzany po stronie serwera, a płatność potwierdzana przez Stripe.</small><div class="btn" onclick="if(typeof nav===\'function\')nav(\'legal\')" style="margin-top:8px">📜 Regulamin i Polityka prywatności (RODO)</div></div>';
+      '</div>' +
+      '<div class="card"><small style="color:var(--dim)" class="' + (isFreeAccessMode() ? 'free-mode-hide-paywall' : '') + '">Dostęp PRO/WARSZTAT jest sprawdzany po stronie serwera, a płatność potwierdzana przez Stripe.</small><div class="btn" onclick="if(typeof nav===\'function\')nav(\'legal\')" style="margin-top:8px">📜 Regulamin i Polityka prywatności (RODO)</div></div>';
     if (!cachedWalletState && API && typeof window.npLoadWallet === 'function') {
       try { Promise.resolve(window.npLoadWallet(false)).catch(() => {}); } catch (_) {}
     }
@@ -1389,6 +1428,32 @@
     } catch (_) { /* Analytics must never break normal app startup. */ }
   }
 
+  window.npTrackModuleClick = function(moduleId, label) {
+    try {
+      if (!API) return;
+      const cleanId = String(moduleId || '').trim().replace(/[^A-Za-z0-9_:/.-]/g, '_').slice(0, 80);
+      const cleanLabel = String(label || cleanId || '').trim().slice(0, 140);
+      if (!cleanId || !cleanLabel) return;
+      const payload = JSON.stringify({ moduleId: cleanId, label: cleanLabel });
+      if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function' && typeof Blob === 'function') {
+        try {
+          const queued = navigator.sendBeacon(API + '/api/analytics/click', new Blob([payload], { type: 'text/plain;charset=UTF-8' }));
+          if (queued) return;
+        } catch (_) {}
+      }
+      if (typeof fetch === 'function') {
+        fetch(API + '/api/analytics/click', {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+          body: payload,
+          credentials: 'omit',
+          cache: 'no-store',
+          keepalive: true
+        }).catch(() => {});
+      }
+    } catch (_) { /* Never block UI or throw offline. */ }
+  };
+
   window.npSetAnalyticsConsent = function(enabled) {
     try {
       if (enabled) {
@@ -1408,14 +1473,65 @@
     const value = Number(seconds || 0);
     return value > 0 ? new Date(value * 1000).toLocaleString('pl-PL') : '—';
   }
+  function renderModuleClicksRowsHtml(moduleClicksData) {
+    const serverItems = Array.isArray(moduleClicksData && moduleClicksData.modules) ? moduleClicksData.modules : [];
+    let items = serverItems;
+    let isLocalFallback = false;
+    if (!items.length && typeof localStorage !== 'undefined') {
+      try {
+        const localMap = JSON.parse(localStorage.getItem('naprawnik_module_clicks_local') || '{}') || {};
+        const localArr = Object.entries(localMap).map(([id, v]) => ({
+          moduleId: id,
+          label: (v && v.label) || id,
+          clicks: Number(v && v.clicks || 0),
+          lastClickedAt: Math.floor(Number(v && v.ts || 0) / 1000)
+        })).filter(x => x.clicks > 0).sort((a, b) => b.clicks - a.clicks);
+        if (localArr.length) { items = localArr; isLocalFallback = true; }
+      } catch (_) {}
+    }
+    if (!items.length) {
+      return '<div class="empty">Brak zarejestrowanych kliknięć w moduły. Kliknięcia pojawią się automatycznie podczas korzystania z aplikacji.</div>';
+    }
+    const maxClicks = Math.max(1, Number(items[0].clicks || 1));
+    const total = items.reduce((s, x) => s + Number(x.clicks || 0), 0);
+    return (isLocalFallback ? '<small style="display:block;color:#eab308;margin-bottom:6px">ℹ️ Podgląd lokalny z tego urządzenia (baza D1 na serwerze jeszcze nie ma wpisów lub trwa migracja).</small>' : '<small style="display:block;color:var(--dim);margin-bottom:6px">Łącznie zarejestrowanych kliknięć w moduły: <b style="color:var(--hero)">' + esc(String(moduleClicksData?.totalClicks || total)) + '</b></small>') +
+      items.map((item, idx) => {
+        const pct = Math.max(4, Math.min(100, Math.round((Number(item.clicks || 0) / maxClicks) * 100)));
+        return '<div class="entry" style="padding:8px 0">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+            '<b>#' + (idx + 1) + ' · ' + esc(item.label || item.moduleId) + '</b>' +
+            '<span style="color:var(--hero);font-weight:900;white-space:nowrap">' + esc(String(item.clicks || 0)) + ' klik.</span>' +
+          '</div>' +
+          '<div style="background:#090d16;border:1px solid #334155;border-radius:999px;height:7px;overflow:hidden;margin:5px 0">' +
+            '<div style="width:' + pct + '%;height:100%;background:linear-gradient(90deg,#06b6d4,#f97316)"></div>' +
+          '</div>' +
+          '<small style="color:var(--dim)">ID: <code>' + esc(item.moduleId || '') + '</code> · Ostatnio: ' + esc(adminDate(item.lastClickedAt)) + '</small>' +
+        '</div>';
+      }).join('');
+  }
+
+  window.npRefreshModuleClicks = async function() {
+    const host = document.getElementById('npAdminModuleClicksBody');
+    if (host) host.innerHTML = '<div style="color:var(--cyan);font-size:12px;padding:8px 0">Odświeżam ranking kliknięć…</div>';
+    try {
+      const token = tokenGet();
+      if (!token) throw new Error('Zaloguj się na konto administratora.');
+      const res = await api('/api/admin/module-clicks?limit=50', undefined, 'GET', token);
+      if (host) host.innerHTML = renderModuleClicksRowsHtml(res);
+    } catch (error) {
+      if (host) host.innerHTML = '<div class="alert">' + esc(friendlyError(error, 'pobrać rankingu kliknięć')) + '</div>' + renderModuleClicksRowsHtml({ modules: [] });
+    }
+  };
+
   async function fetchAdminData() {
     const token = tokenGet();
     if (!token) throw new Error('Brak klucza dostępu do konta. Otwórz Plany, aby zarejestrować konto, lub aktywuj panel kluczem administratora.');
-    const [stats, promos, redemptions, aiBudget, meData] = await Promise.all([
+    const [stats, promos, redemptions, aiBudget, moduleClicks, meData] = await Promise.all([
       api('/api/admin/stats', undefined, 'GET', token),
       api('/api/admin/promos', undefined, 'GET', token),
       api('/api/admin/promo-redemptions?limit=100', undefined, 'GET', token),
-      api('/api/admin/photo-budget', undefined, 'GET', token),
+      api('/api/admin/photo-budget', undefined, 'GET', token).catch(() => null),
+      api('/api/admin/module-clicks?limit=50', undefined, 'GET', token).catch(() => ({ modules: [], totalClicks: 0 })),
       api('/api/me', undefined, 'GET', token).catch(() => null)
     ]);
     savePlan(meData || { user: { tier: 'warsztat', role: 'admin' }, subscriptions: [] }, token);
@@ -1423,10 +1539,11 @@
       stats,
       promos: Array.isArray(promos.promos) ? promos.promos : [],
       redemptions: Array.isArray(redemptions.redemptions) ? redemptions.redemptions : [],
-      aiBudget
+      aiBudget,
+      moduleClicks: moduleClicks || { modules: [], totalClicks: 0 }
     };
   }
-  function renderAdminPanel(stats, promos, redemptions, aiBudget, newCode) {
+  function renderAdminPanel(stats, promos, redemptions, aiBudget, newCode, moduleClicks) {
     const root = document.querySelector('#screen');
     if (!root) return;
     const metric = (label, value, note) => '<div class="card"><b style="color:var(--cyan)">' + esc(label) + '</b><div style="font-size:24px;color:var(--hero);margin:8px 0">' + esc(value) + '</div><small style="color:var(--dim)">' + esc(note || '') + '</small></div>';
@@ -1448,6 +1565,10 @@
       '<button class="btn" type="button" style="flex:1;min-width:110px;margin:0" onclick="window.npSetAdminPreviewTier(\'pro\')">💎 Testuj widok PRO</button>' +
       '<button class="btn" type="button" style="flex:1;min-width:110px;margin:0" onclick="window.npSetAdminPreviewTier(\'amator\')">🛵 Testuj widok AMATOR</button>' +
       '</div></div>';
+    const moduleClicksCard = '<div class="card" style="border-color:var(--cyan)"><h2>📊 Najczęściej klikane moduły (Ranking)</h2>' +
+      '<p style="font-size:12px;color:var(--dim);line-height:1.5;margin-bottom:8px">Zestawienie modułów, narzędzi i zakładek klikanych przez użytkowników (posortowane malejąco wg liczby wejść).</p>' +
+      '<div id="npAdminModuleClicksBody">' + renderModuleClicksRowsHtml(moduleClicks) + '</div>' +
+      '<button class="btn" type="button" style="margin-top:8px;border-color:var(--cyan);color:var(--cyan)" onclick="window.npRefreshModuleClicks()">↻ Odśwież ranking kliknięć</button></div>';
     root.innerHTML = ownerAccessCard + '<div class="card"><h2>🛡️ Panel ADMINA</h2><p style="font-size:12px;line-height:1.5">Statystyki i kody są widoczne tylko po potwierdzeniu uprawnień przez serwer.</p><div class="grid2">' +
       metric('Zarejestrowane konta', stats.registeredAccounts, 'Dokładna liczba kont') +
       metric('Aktywne 24 godz.', stats.activeAccounts24h, 'Zalogowane konta z ruchem w tym okresie') +
@@ -1456,6 +1577,7 @@
       metric('Sesje 24 godz.', stats.sessions24h, 'Ponowne otwarcie karty może tworzyć nową sesję') +
       metric('Unikalne przeglądarki · 7 dni', stats.uniqueBrowsers7dEstimate, 'Szacunek, nie dokładna liczba osób') +
       '</div><p style="font-size:11px;line-height:1.5;color:var(--dim)">' + esc(stats.note || '') + '</p><button class="btn" onclick="window.npOpenAdminPanel()">↻ Odśwież statystyki</button></div>' +
+      moduleClicksCard +
       '<div class="card"><h2>🔎 Diagnostyka bramki płatności</h2><p style="font-size:12px;color:var(--dim);line-height:1.5">Sprawdza połączenie serwera ze Stripe i cztery skonfigurowane ceny. To jest odczyt — nie tworzy Checkoutu ani nie pobiera pieniędzy.</p><button class="btn" type="button" onclick="window.npCheckStripeConfig()">Sprawdź Stripe bez płatności</button><div id="npAdminStripeDiag" style="font-size:12px;line-height:1.6;margin-top:10px"></div></div>' +
       '<div class="card"><h2>📱 Połącz telefon z kontem właściciela</h2><small style="color:var(--dim);line-height:1.5">Na tym urządzeniu wygeneruj jednorazowy kod, a następnie wpisz go na telefonie w panelu właściciela. Kod wygasa po 10 minutach i działa tylko raz.</small><button class="btn" onclick="window.npCreateAdminDeviceCode()">＋ Wygeneruj kod połączenia telefonu</button><div id="npAdminDeviceLink" style="font-size:12px;line-height:1.5"></div></div>' +
       '<div class="card"><h2>🎟️ Utwórz kod promocyjny</h2><label for="npPromoTier">Pakiet</label><select id="npPromoTier"><option value="pro">PRO</option><option value="warsztat">WARSZTAT</option></select><label for="npPromoDuration">Czas dostępu</label><select id="npPromoDuration"><option value="3">3 dni</option><option value="7">7 dni</option></select><div class="grid2"><div><label for="npPromoMax">Maks. użyć</label><input id="npPromoMax" type="number" min="1" max="10000" value="1"></div><div><label for="npPromoExpires">Ważność kodu (dni)</label><input id="npPromoExpires" type="number" min="1" max="365" value="14"></div></div><label for="npPromoLabel">Opis kampanii (opcjonalnie)</label><input id="npPromoLabel" maxlength="120" placeholder="np. testy znajomych / konkurs"><button class="btn" onclick="window.npCreatePromo()">＋ Generuj kod</button>' +
@@ -1470,7 +1592,7 @@
     if (token) {
       try {
         const data = await fetchAdminData();
-        renderAdminPanel(data.stats, data.promos, data.redemptions, data.aiBudget, '');
+        renderAdminPanel(data.stats, data.promos, data.redemptions, data.aiBudget, '', data.moduleClicks);
         return;
       } catch (error) {
         if (error.status !== 401 && error.status !== 403) {
@@ -1498,7 +1620,7 @@
       }
       alert(data.message || 'Uprawnienia administratora aktywowane.');
       const panel = await fetchAdminData();
-      renderAdminPanel(panel.stats, panel.promos, panel.redemptions, panel.aiBudget, '');
+      renderAdminPanel(panel.stats, panel.promos, panel.redemptions, panel.aiBudget, '', panel.moduleClicks);
     } catch (error) {
       alert(friendlyError(error, 'aktywować lub połączyć panelu ADMINA') + (error.message ? '\n' + error.message : ''));
     }
@@ -1581,7 +1703,7 @@
       if (!token) throw new Error('Zaloguj się na konto administratora.');
       const created = await api('/api/admin/promos', { tier, durationDays, maxRedemptions, expiresInDays, label }, 'POST', token);
       const panel = await fetchAdminData();
-      renderAdminPanel(panel.stats, panel.promos, panel.redemptions, panel.aiBudget, created.code);
+      renderAdminPanel(panel.stats, panel.promos, panel.redemptions, panel.aiBudget, created.code, panel.moduleClicks);
     } catch (error) {
       alert(friendlyError(error, 'utworzyć kodu promocyjnego') + (error.message ? '\n' + error.message : ''));
     }
@@ -1592,7 +1714,7 @@
       const token = tokenGet();
       await api('/api/admin/promos/disable', { id }, 'POST', token);
       const panel = await fetchAdminData();
-      renderAdminPanel(panel.stats, panel.promos, panel.redemptions, panel.aiBudget, '');
+      renderAdminPanel(panel.stats, panel.promos, panel.redemptions, panel.aiBudget, '', panel.moduleClicks);
     } catch (error) {
       alert(friendlyError(error, 'wyłączyć kodu promocyjnego') + (error.message ? '\n' + error.message : ''));
     }
@@ -1655,6 +1777,9 @@
   };
 
   window.npPhotoDiagnosis = async function(formData, options) {
+    if (isFreeAccessMode()) {
+      throw new Error('Zewnętrzne API AI jest wyłączone (zero kosztów API). Skorzystaj z darmowego Lokalnego Asystenta Offline.');
+    }
     const license = typeof window.naprawnikGetVerifiedLicense === 'function'
       ? window.naprawnikGetVerifiedLicense()
       : null;
@@ -1702,6 +1827,10 @@
     const cancelled = query.get('checkout') === 'cancelled' || query.get('billing') === 'cancelled';
     const billing = query.has('billing');
     if (returned || cancelled || billing) history.replaceState(null, '', location.pathname);
+    if (isFreeAccessMode() && !returned && !cancelled) {
+      if (typeof updatePlanBadge === 'function') updatePlanBadge();
+      return;
+    }
     let preCheckout = null;
     if (returned) {
       try {

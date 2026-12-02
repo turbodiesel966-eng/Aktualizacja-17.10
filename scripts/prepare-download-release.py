@@ -95,7 +95,7 @@ def resolve_apk_version_meta(args):
     if version_json_path.is_file():
         vdata = json.loads(version_json_path.read_text(encoding="utf-8"))
         if not version_name:
-            version_name = str(vdata.get("version") or "5.52")
+            version_name = str(vdata.get("version") or "5.60")
         if isinstance(vdata.get("build"), (int, float)):
             build_ts = int(vdata["build"])
 
@@ -108,7 +108,7 @@ def resolve_apk_version_meta(args):
             version_code = int(bmeta["versionCode"])
 
     if not version_name:
-        version_name = "5.52"
+        version_name = "5.60"
     if not version_code:
         calc_code = (build_ts - 1700000000000) // 10000 if build_ts > 1700000000000 else build_ts
         version_code = max(3070000, int(calc_code))

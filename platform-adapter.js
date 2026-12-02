@@ -94,17 +94,29 @@
   }
 
   function renderApkCard() {
+    const releaseSummary =
+      '<div style="font-size:11.5px;color:#cbd5e1;line-height:1.45;margin:8px 0 4px;padding:8px 10px;border-radius:10px;background:rgba(9,13,24,0.72);border-left:3px solid #10b981">' +
+        '<b style="color:#6ee7b7">Nowości w wydaniu v5.60 (02.12.2026):</b><br>' +
+        '• 100% darmowy dostęp promocyjny (odblokowane PRO i WARSZTAT)<br>' +
+        '• Interaktywny Stół Probierczy 3D (Elektryka + Multimetr + Test Dymny)<br>' +
+        '• Darmowy Lokalny Asystent Offline &amp; 610 modeli (1–4+ cyl.)<br>' +
+        '• Nowy Market moto (6 kategorii) i przyspieszone działanie offline' +
+      '</div>';
     if (isNative()) {
-      return '<div class="diag-card" style="border-color:#00f57a">' +
-        '<h2 style="color:#00f57a">📱 Aplikacja Android (Wersja Warsztatowa Offline)</h2>' +
-        '<div class="diag-sub">Zainstalowany pakiet APK działa w 100% lokalnie w warsztacie bez konieczności połączenia z internetem. Wszystkie dane diagnostyczne i moduły są dostępne bez dostępu do sieci.</div>' +
-        '<div class="btn" style="margin-top:8px;border-color:#00f57a;color:#00f57a" onclick="if(window.__naprawnikApkUpdater){window.__naprawnikApkUpdater.openModal(true);}">🔄 Sprawdź / zainstaluj aktualizację APK</div>' +
+      return '<div class="diag-card apk-feature-card section-accent-emerald" style="border-color:#10b981">' +
+        '<div class="sec-mini-banner emerald"><span>🤖 PAKIET NATYWNY ANDROID v5.60</span><span>100% OFFLINE</span></div>' +
+        '<h2 style="color:#34d399">📱 Aplikacja Android (Wersja Warsztatowa Offline)</h2>' +
+        '<div class="diag-sub" style="color:#e2e8f0">Zainstalowany pakiet APK v5.60 działa w 100% lokalnie w warsztacie bez konieczności połączenia z internetem. Wszystkie dane diagnostyczne, Stół 3D i moduły są dostępne bez sieci.</div>' +
+        releaseSummary +
+        '<div class="btn" style="margin-top:10px;margin-bottom:0;border-color:#10b981;background:linear-gradient(135deg,rgba(16,185,129,0.22),rgba(6,95,70,0.45));color:#6ee7b7" onclick="if(window.__naprawnikApkUpdater){window.__naprawnikApkUpdater.openModal(true);}">🔄 Sprawdź / zainstaluj aktualizację APK</div>' +
         '</div>';
     }
-    return '<div class="diag-card" style="border-color:#00f57a">' +
-      '<h2 style="color:#00f57a">📲 Aplikacja Android (APK)</h2>' +
-      '<div class="diag-sub">Pobierz oficjalny instalator NAPRAWNIKA na telefon Android — działa w 100% offline w warsztacie.</div>' +
-      '<a class="btn" style="border-color:#00f57a;color:#00f57a;text-decoration:none" href="https://naprawnik-download.pages.dev/" target="_blank" rel="noopener noreferrer">📲 Pobierz aplikację Android (APK) ↗</a>' +
+    return '<div class="diag-card apk-feature-card section-accent-emerald" style="border-color:#10b981">' +
+      '<div class="sec-mini-banner emerald"><span>🤖 INSTALATOR ANDROID APK v5.60</span><span>02.12.2026 • OFFLINE</span></div>' +
+      '<h2 style="color:#34d399">📲 Aplikacja Android (APK) — v5.60</h2>' +
+      '<div class="diag-sub" style="color:#e2e8f0">Pobierz oficjalny instalator <code>naprawnik-release.apk</code> na telefon Android — działa w 100% offline w warsztacie, w garażu i w terenie bez zasięgu sieci.</div>' +
+      releaseSummary +
+      '<a class="btn" style="margin-top:10px;margin-bottom:0;border-color:#10b981;background:linear-gradient(135deg,rgba(16,185,129,0.24),rgba(6,95,70,0.48));color:#6ee7b7;text-decoration:none" href="https://naprawnik-download.pages.dev/" target="_blank" rel="noopener noreferrer">📲 Pobierz aplikację Android APK v5.60 ↗</a>' +
       '</div>';
   }
 

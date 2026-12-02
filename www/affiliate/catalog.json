@@ -3,6 +3,12 @@
   "currency": "PLN",
   "disclosure": "Link afiliacyjny. NAPRAWNIK może otrzymać prowizję po zakupie; cena dla użytkownika nie wzrasta z tego powodu.",
   "categories": [
+    { "id": "engine_2t_4t", "name": "Części silnikowe 2T / 4T" },
+    { "id": "carb_fuel", "name": "Gaźniki i zasilanie" },
+    { "id": "elec_ignition", "name": "Elektryka i zapłon" },
+    { "id": "drive_cvt_chain", "name": "Napęd CVT i łańcuchy" },
+    { "id": "oils_chem", "name": "Oleje, smary i chemia" },
+    { "id": "tools_diag", "name": "Narzędzia i diagnostyka" },
     {
       "id": "tools",
       "name": "Narzędzia warsztatowe"

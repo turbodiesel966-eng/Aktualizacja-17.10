@@ -58,9 +58,9 @@ test('index nie zawiera starego checkoutu ani starego endpointu licencji', () =>
   const html = read('index.html');
   assert.doesNotMatch(html, /\bLICENSE_ENDPOINT\b|\bSTRIPE_PRO\b|\bSTRIPE_WARSZTAT\b/);
   assert.doesNotMatch(html, /\blicBoot\s*\(\s*\)\s*;/);
-  assert.ok(html.includes('<title>NAPRAWNIK v5.52 — diagnostyka i naprawy</title>'));
-  assert.ok(html.includes('⚙️ NAPRAWNIK v5.52'));
-  assert.ok(html.includes("const APP_VERSION = 'NAPRAWNIK v5.52';"));
+  assert.ok(html.includes('<title>NAPRAWNIK v5.60 — diagnostyka i naprawy</title>'));
+  assert.ok(html.includes('⚙️ NAPRAWNIK v5.60'));
+  assert.ok(html.includes("const APP_VERSION = 'NAPRAWNIK v5.60';"));
   assert.ok(html.includes('<script src="./billing.js?v=17"></script>'));
   assert.ok(!html.includes("allegro.pl/listing"));
   assert.doesNotMatch(html, /helion\.pl\/viewc|ebookpoint\.pl\/viewc|Materiały i literatura techniczna/);
@@ -451,12 +451,12 @@ test('strona pobierania opisuje szyfrowanie SSL, hosting Cloudflare oraz czysty 
   assert.ok(script.includes('NAPRAWNIK_SECURITY_NOTE_START'));
   assert.ok(!script.includes('28.10.2026'));
   for (const page of [template, downloadHtml]) {
-    assert.ok(page.includes('v5.52'));
-    assert.ok(page.includes('Baza ponad 480 modeli i wariantów (skutery 2T/4T, crossy, ATV i Maxi)'));
+    assert.ok(page.includes('v5.60'));
+    assert.ok(page.includes('610 modeli'));
+    assert.ok(page.includes('Stół Probierczy 3D'));
     assert.ok(page.includes('10 zł bonusu na start'));
     assert.ok(page.includes('do 132 zł prowizji (30%) z rocznego pakietu WARSZTAT VIP (549 zł) wypłacane na BLIK od 50 zł'));
-    assert.ok(page.includes('btn-ai-disabled'));
-    assert.ok(page.includes('Chwilowo niedostępne'));
+    assert.ok(page.includes('Lokalny Asystent Diagnostyczny Offline'));
     assert.ok(!page.includes('28.10.2026'));
     for (const shot of [
       'assets/screenshots/screen-01-6-modulow.jpg',

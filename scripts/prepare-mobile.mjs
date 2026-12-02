@@ -1,4 +1,4 @@
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   getSharedManifest,
@@ -107,7 +107,11 @@ for (const file of requiredFiles) {
 }
 // APK-only affiliate catalog and Market UI; never copied into the published PWA.
 await cp(path.join(root, "affiliate"), path.join(webDir, "affiliate"), { recursive: true });
+// Offline Three.js bundle and optional 3D electrical model manifest for Workbench 3D
+await cp(path.join(root, "vendor"), path.join(webDir, "vendor"), { recursive: true });
 await mkdir(path.join(webDir, "assets"), { recursive: true });
+await cp(path.join(sourceAssets, "models"), path.join(webDir, "assets", "models"), { recursive: true });
+await cp(path.join(sourceAssets, "brand"), path.join(webDir, "assets", "brand"), { recursive: true });
 await cp(path.join(sourceAssets, "naprawnik-market-icon.svg"), path.join(webDir, "assets", "naprawnik-market-icon.svg"));
 for (const file of sharedAssets) {
   await cp(path.join(sourceAssets, file), path.join(webDir, "assets", file));
@@ -252,6 +256,7 @@ if (closingBodyIndex < 0) {
 if (!mobileHtml.includes("./affiliate/catalog.js")) {
   mobileHtml = mobileHtml.slice(0, closingBodyIndex) +
     '  <script src="./affiliate/catalog.js"></script>\n' +
+    '  <script src="./affiliate/market-catalog.js"></script>\n' +
     '  <script src="./affiliate/market-ui.js"></script>\n' +
     mobileHtml.slice(closingBodyIndex);
 }
@@ -288,9 +293,16 @@ if (!sourceCacheMatch || mobileSw.match(/^const CACHE=/gm)?.length !== 1) {
 const nativeCacheName = sourceCacheMatch[1] + "-native";
 
 const precacheList = await getApkPrecache();
-for (const file of ["./affiliate/catalog.js", "./affiliate/catalog.json", "./affiliate/market-ui.js", "./affiliate/market-recommendations.js"]) {
+for (const file of ["./affiliate/catalog.js", "./affiliate/catalog.json", "./affiliate/market-partners.json", "./affiliate/market-catalog.js", "./affiliate/market-ui.js", "./affiliate/market-recommendations.js"]) {
   if (!precacheList.includes(file)) precacheList.push(file);
 }
+try {
+  const brandFiles = await readdir(path.join(sourceAssets, "brand"));
+  for (const bf of brandFiles) {
+    const relBrand = `./assets/brand/${bf}`;
+    if (!precacheList.includes(relBrand)) precacheList.push(relBrand);
+  }
+} catch (_) {}
 const precacheFormatted = precacheList.map(item => `  '${item}'`).join(",\n");
 
 const nativeSwContent = `const CACHE='${nativeCacheName}';
