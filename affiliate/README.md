@@ -28,6 +28,11 @@ Katalog działa przez osobny Cloudflare Worker i osobną bazę D1. To integracja
 - TopBuy pozostaje poza rotacją do czasu rozwiązania błędu 1102.
 - Historia synchronizacji: `market_sync_runs`.
 
+## AFF HUB → APK Market
+- Isolated APK Market UI targets `https://naprawnik-market-staging.turbodiesel966.workers.dev`; it does not read from the live catalog during this integration.
+- AFF HUB sends eligible offers to the authenticated staging endpoint only. The Worker re-applies the motorcycle/workshop relevance filter and upserts by partner + external product ID.
+- Before testing, deploy the staging Worker update and configure its `MARKET_ADMIN_TOKEN` secret. Do not copy that token into the APK or repository.
+
 ## APK
 `affiliate/market-ui.js` jest dołączany wyłącznie przez `scripts/prepare-mobile.mjs` do wygenerowanej kopii Androida w `www/`. PWA nie otrzymuje tego modułu. Katalog online wymaga połączenia z internetem; pozostałe funkcje APK pozostają lokalne.
 
