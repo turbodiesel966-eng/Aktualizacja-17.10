@@ -1,3 +1,4 @@
+import { handleAffHubImport } from "./affhub-ingest.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseFeed, feedConfig, isWorkshopProduct, sanitizeFtsQuery } from "./index.mjs";
@@ -112,4 +113,39 @@ test("accepts one exact allowlisted HTTPS feed URL", async () => {
   });
   assert.equal(feeds.length, 1);
   assert.equal(feeds[0].program, "Good");
+});
+
+
+test("AFF HUB staging import accepts motorcycle offers and rejects irrelevant products", async () => {
+  const writes = [];
+  const db = {
+    prepare(sql) {
+      return { bind(...args) { return { sql, args }; } };
+    },
+    async batch(items) { writes.push(...items); return { success: true }; }
+  };
+  const request = new Request("https://market-staging.example/admin/affhub-import", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ offers: [
+      { program: "AFF HUB / Tooles", external_id: "spark-1", title: "Świeca zapłonowa do motocykla", category: "części", price: "29,90", currency: "PLN", product_url: "https://partner.example/click?id=1" },
+      { program: "AFF HUB / sklep", external_id: "mower-1", title: "Kosiarka elektryczna", category: "ogród", price: 499, currency: "PLN", product_url: "https://partner.example/mower" },
+      { program: "AFF HUB / sklep", external_id: "bad-1", title: "Filtr oleju do skutera", category: "części", price: 19, currency: "PLN", product_url: "http://insecure.example/item" }
+    ] })
+  });
+  const response = await handleAffHubImport(request, { DB: db }, isWorkshopProduct);
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(result.imported, 1);
+  assert.equal(result.rejected, 2);
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].args[1], "spark-1");
+});
+
+test("AFF HUB staging import enforces batch size and HTTPS URLs", async () => {
+  const request = new Request("https://market-staging.example/admin/affhub-import", {
+    method: "POST", body: JSON.stringify({ offers: Array.from({length:101},(_,i)=>({id:String(i)})) })
+  });
+  const response = await handleAffHubImport(request, { DB: { prepare() { throw new Error("must not write"); } } }, isWorkshopProduct);
+  assert.equal(response.status, 400);
 });
