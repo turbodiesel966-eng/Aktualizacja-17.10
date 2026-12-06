@@ -1,3 +1,4 @@
+import { handleAffHubImport } from "./affhub-ingest.mjs";
 /**
  * NAPRAWNIK MARKET — WebePartners datafeed adapter.
  * Isolated Worker; do not bind to production billing databases or secrets.
@@ -345,6 +346,11 @@ export default {
       });
     }
     if (url.pathname.startsWith("/admin/")) {
+      if (!(await authorized(request, env))) return json({ error: "Unauthorized" }, 401);
+      if (url.pathname === "/admin/affhub-import" && request.method === "POST") {
+        const response = await handleAffHubImport(request, env, isWorkshopProduct);
+        return new Response(response.body, { status: response.status, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+      }
       if (!(await authorized(request, env))) return json({ error: "Unauthorized" }, 401);
       if (url.pathname === "/admin/sync" && request.method === "POST") return json({ results: await syncFeeds(env) });
       if (url.pathname === "/admin/status" && request.method === "GET") {
