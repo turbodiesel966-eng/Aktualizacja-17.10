@@ -17,6 +17,15 @@
 - `GET /categories`
 Public product and category endpoints apply a workshop/motorcycle relevance filter. Affiliate destinations are copied from WebePartners feed records and use tracking URLs.
 
+## AFF HUB ingestion (staging only)
+- Authenticated endpoint: `POST /admin/affhub-import`; it uses the existing `MARKET_ADMIN_TOKEN` authorization gate.
+- Request accepts 1–100 offers per batch; body limit 512 KiB. URLs must be HTTPS without credentials, fragments or custom ports.
+- The Worker re-runs `isWorkshopProduct` and rejects irrelevant products (e.g. garden machinery and car-only accessories). Duplicate `program + external_id` rows are upserted into the dedicated Market D1 catalog.
+- AFF HUB stores the staging token in Windows-protected Electron safeStorage and sends it only from the main process. It is never embedded in APK, renderer storage, or repository files.
+- AFF HUB targets only `https://naprawnik-market-staging.turbodiesel966.workers.dev`. Do not change the live API URL or deploy this integration to production as part of this task.
+- APK Market UI in the isolated branch targets the staging API. The PWA production branch remains untouched.
+- The staging Worker must be deployed with `wrangler deploy --env staging` and its existing `MARKET_ADMIN_TOKEN` secret must be present before AFF HUB can authenticate. No production deployment is part of this integration.
+
 ## APK-only wiring
 `affiliate/market-ui.js` is included by `scripts/prepare-mobile.mjs` in the generated Android web assets. The production PWA source and production subscription/payment Worker are not changed. This PR remains unmerged; do not merge or deploy the GitHub production branch as part of this staging operation.
 
