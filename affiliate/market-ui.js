@@ -1,7 +1,7 @@
 /* NAPRAWNIK MARKET UI — Production Web/PWA and Android APK. */
 (function () {
   "use strict";
-  const API = "https://naprawnik-market-live.turbodiesel966.workers.dev";
+  const API = "https://naprawnik-market-staging.turbodiesel966.workers.dev";
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const money = p => p == null ? "Cena w sklepie" : new Intl.NumberFormat("pl-PL",{style:"currency",currency:"PLN"}).format(p);
 
