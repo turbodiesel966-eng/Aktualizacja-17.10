@@ -40,7 +40,7 @@
     scene.fog = new THREE.FogExp2(0x090d16, 0.045);
 
     const camera = new THREE.PerspectiveCamera(40, w0 / h0, 0.1, 45);
-    camera.position.set(2.85, 1.65, 3.35);
+    camera.position.set(3.35, 2.15, 3.55);
 
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -67,31 +67,31 @@
     const controls = new OrbitControls(camera, canvas);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.target.set(0.05, 0.58, 0.0);
+    controls.target.set(-0.12, 0.69, -0.02);
     controls.minDistance = 1.5;
     controls.maxDistance = 7.5;
     controls.maxPolarAngle = Math.PI * 0.49;
 
     // Oświetlenie stanowiska hamowni
-    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.7));
+    scene.add(new THREE.HemisphereLight(0xe2efff, 0x172334, 0.82));
     const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.0);
-    keyLight.position.set(3.8, 6.2, 4.0);
+    keyLight.position.set(3.2, 6.8, 4.8);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.9);
+    const rimLight = new THREE.DirectionalLight(0x56bfff, 1.35);
     rimLight.position.set(-4.0, 3.2, -3.5);
     scene.add(rimLight);
 
-    const orangeUnderLight = new THREE.PointLight(0xf97316, 0.8, 4.5);
+    const orangeUnderLight = new THREE.PointLight(0x7aa8d8, 0.62, 4.5);
     orangeUnderLight.position.set(0.5, 0.25, 1.2);
     scene.add(orangeUnderLight);
 
     // Podest rolkowy hamowni podwoziowej
     const floorMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.78, metalness: 0.22 });
     const platform = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.14, 2.5), floorMat);
-    platform.position.set(-0.1, -0.07, 0);
+    platform.position.set(-0.1, -0.12, 0);
     platform.receiveShadow = true;
     scene.add(platform);
 
@@ -558,25 +558,50 @@
     portingGroup.visible = false;
 
     const snappedBeltMat = new THREE.MeshStandardMaterial({ color:0x11151b, roughness:0.92 });
-    // Opcjonalny loader GLTF (.glb z /garage3d/models/manifest.json)
-    let loadedGlbEngineId = null;
-    async function tryLoadOptionalGlb(engineId) {
-      if (loadedGlbEngineId === engineId) return;
-      loadedGlbEngineId = engineId;
-      try {
-        const res = await fetch('./garage3d/models/manifest.json');
-        if (!res.ok || disposed) return;
-        const manifest = await res.json();
-        const glbUrl = manifest && manifest.models && manifest.models[engineId];
-        if (typeof glbUrl === 'string' && glbUrl.endsWith('.glb')) {
-          const loader = new GLTFLoader();
-          loader.load(glbUrl, (gltf) => {
-            if (disposed || !gltf || !gltf.scene) return;
-            rootAssembly.clear();
-            rootAssembly.add(gltf.scene);
-          }, undefined, () => {});
-        }
-      } catch (_) {}
+    // Stan animacji, X-Ray i przejść wizualnych
+    let xrayActive = false;
+    let damagedPartKey = null;
+    let failureCode = null;
+    let currentRpm = 0;
+    let engineRunning = false;
+    let disposed = false;
+    let rafId = 0;
+    let smokeTimer = 0;
+    let coverFadeTarget = 1;
+    let coverFadeValue = 1;
+    let currentSimResult = null;
+    const failurePulseMaterials = new Set();
+
+    function setXRay(enabled) {
+      xrayActive = Boolean(enabled);
+      coverFadeTarget = xrayActive ? 0 : 1;
+      xrayMaterials.forEach((material) => {
+        material.transparent = true;
+        material.depthWrite = !xrayActive;
+        material.needsUpdate = true;
+      });
+      portingGroup.visible = Boolean(xrayActive && currentSimResult &&
+        (currentSimResult.setup && (currentSimResult.setup.porting || currentSimResult.setup.bigBore)));
+    }
+
+    function applyFailureEmissive(group, enabled, intensity) {
+      if (!group) return;
+      group.traverse((object) => {
+        if (!object.isMesh) return;
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        materials.forEach((material) => {
+          if (!material || !material.emissive) return;
+          if (enabled) {
+            material.emissive.setHex(0xef2929);
+            material.emissiveIntensity = intensity;
+            failurePulseMaterials.add(material);
+          } else if (failurePulseMaterials.has(material)) {
+            material.emissive.setHex(0x000000);
+            material.emissiveIntensity = 0;
+            failurePulseMaterials.delete(material);
+          }
+        });
+      });
     }
 
     // Stan animacji i X-Ray
@@ -598,68 +623,82 @@
       });
     }
 
-    // Synchronizacja wyglądu 3D z wybranymi częściami z konfiguratora
+    // Synchronizacja modelu z konfiguracją — bez odpinania grup awarii i animacji
     function applySetupVisuals(simResult) {
       if (!simResult || !simResult.parts) return;
+      currentSimResult = simResult;
       tryLoadOptionalGlb(simResult.engine.id);
 
       const { cylinder, carburetor, exhaust } = simResult.parts;
       const isBigBlock = simResult.engine.id === 'piaggio_bigblock_180';
-      cylGroupInner.scale.setScalar(isBigBlock ? 1.24 : (cylinder.cc > 80 ? 1.14 : 1.0));
+      const scale = isBigBlock ? 1.24 : (cylinder.cc > 80 ? 1.14 : 1.0);
+      cylGroupInner.scale.setScalar(scale);
 
-      // Kolor głowicy i cylindra wg marki (Seria / Stage6 / Malossi / Polini / 2Fast)
       const tierColors = {
-        stock: { body: 0x27272a, head: 0x64748b },
-        budget: { body: 0x18181b, head: 0x94a3b8 },
-        sport: { body: 0x334155, head: 0xcbd5e1 },
-        midrace: { body: 0xcbd5e1, head: 0xe2e8f0 },
-        s6: { body: 0xd1d5db, head: 0xf97316 },
-        malossi: { body: 0xd1d5db, head: 0xdc2626 },
-        polini: { body: 0x1d4ed8, head: 0x2563eb },
-        '2fast': { body: 0xe2e8f0, head: 0x0284c7 }
+        stock: { body: 0x343b43, head: 0x657484, alloy: false },
+        budget: { body: 0x252a30, head: 0x9ca3af, alloy: false },
+        sport: { body: 0x303a46, head: 0xcbd5e1, alloy: false },
+        midrace: { body: 0xc5cbd1, head: 0xe2e8f0, alloy: true },
+        s6: { body: 0xd1d5db, head: 0xf97316, alloy: true },
+        malossi: { body: 0xd1d5db, head: 0xdc2626, alloy: true },
+        polini: { body: 0x1d4ed8, head: 0x2563eb, alloy: true },
+        '2fast': { body: 0xe2e8f0, head: 0x0284c7, alloy: true }
       };
-      const tc = tierColors[cylinder.visualTier] || tierColors.stock;
-      cylBodyMat.color.setHex(tc.body);
-      cylHeadMat.color.setHex(tc.head);
+      const tier = tierColors[cylinder.visualTier] || tierColors.stock;
+      cylBodyMat.color.setHex(tier.body);
+      cylHeadMat.color.setHex(tier.head);
+      waterJacketMat.color.setHex(tier.alloy ? 0xbec9d3 : 0x627586);
+      lcJacket.visible = String(simResult.engine.cooling || '').toUpperCase().includes('LC') ||
+        String(simResult.engine.cooling || '').toLowerCase().includes('ciecz');
+      const boreScale = cylinder.cc >= 100 ? 1.12 : (cylinder.cc >= 70 ? 1.06 : 1);
+      cylGroupInner.scale.set(scale * boreScale, scale * boreScale, scale * boreScale);
 
-      // Gaźnik + Filtr stożkowy vs seryjny Airbox
+      // Odczyt wariantu żeliwo / aluminium z metadanych aktualnie wybranego cylindra
+      const materialLabel = String(cylinder.name || cylinder.label || cylinder.brand || '').toLowerCase();
+      if (/airsal|stage6|malossi|2fast|aluminium|aluminum/.test(materialLabel) || tier.alloy) {
+        cylBodyMat.color.setHex(0xc5cbd1);
+        cylHeadMat.color.setHex(tier.head);
+      }
+
       const carbScale = 0.85 + Math.min(0.65, (carburetor.sizeMm - 12) * 0.03);
-      carbBodyMesh.scale.setScalar(carbScale);
-      const isRaceCarb = carburetor.sizeMm >= 19;
+      carbBodyMesh.scale.set(carbScale, carbScale, carbScale);
+      carbTop.scale.set(carbScale, 1, carbScale);
+      carbBowl.scale.set(carbScale, carbScale, carbScale);
+      const isRaceCarb = carburetor.sizeMm > 12;
       stockAirboxMesh.visible = !isRaceCarb;
       racingPodFilterMesh.visible = isRaceCarb;
+      filterCage.visible = isRaceCarb;
 
-      // Wydech 3D
       boxExhaustGrp.visible = exhaust.visualStyle === 'box';
       sportChamberGrp.visible = exhaust.visualStyle === 'chamber';
       raceChamberGrp.visible = exhaust.visualStyle === 'race_chamber';
+      if (exhaust.visualStyle === 'box') {
+        exhaustSteelMat.color.setHex(0x343b43);
+      }
+      if (xrayActive) {
+        portingGroup.visible = Boolean(simResult.setup &&
+          (simResult.setup.porting || simResult.setup.bigBore ||
+           Number(simResult.setup.portingCost || 0) > 0));
+      }
     }
 
     function setDamagedPart(partKey, failCode) {
       damagedPartKey = partKey || null;
       failureCode = failCode || null;
 
-      // Jeśli zerwało pasek — podmień model paska na postrzępiony i włącz X-Ray, żeby mechanik od razu to zobaczył!
       const beltSnapped = failureCode === 'CVT_BELT_SNAP';
       intactBeltMesh.visible = !beltSnapped;
       snappedBeltGroup.visible = beltSnapped;
-
-      // Jeśli spaliło dzwon sprzęgła — przebarw stal dzwonu na fioletowo
-      clutchBellMat.color.setHex(failureCode === 'CLUTCH_BELL_BURN' ? 0x7e22ce : 0x64748b);
-
+      clutchBellMat.color.setHex(failureCode === 'CLUTCH_BELL_BURN' ? 0x7e22ce : 0x718096);
+      clutchBellMat.emissive.setHex(failureCode === 'CLUTCH_BELL_BURN' ? 0x31205f : 0x000000);
+      clutchBellMat.emissiveIntensity = failureCode === 'CLUTCH_BELL_BURN' ? 0.45 : 0;
       if (damagedPartKey && (damagedPartKey === 'crankshaft' || damagedPartKey === 'cvt') && !xrayActive) {
         setXRay(true);
       }
-
-      // Wyzeruj poprzednie czerwone świecenie
-      Object.entries(partGroups).forEach(([, grp]) => {
-        grp.traverse((obj) => {
-          if (obj.isMesh && obj.material && obj.material.emissive) {
-            obj.material.emissive.setHex(0x000000);
-            obj.material.emissiveIntensity = 0;
-          }
-        });
-      });
+      Object.values(partGroups).forEach((group) => applyFailureEmissive(group, false, 0));
+      failurePulseMaterials.clear();
+      if (damagedPartKey && partGroups[damagedPartKey]) applyFailureEmissive(partGroups[damagedPartKey], true, 0.65);
+      if (damagedPartKey === 'crankshaft') applyFailureEmissive(partGroups.cylinder, true, 0.65);
     }
 
     function setLiveEngineState(running, rpm) {
@@ -690,28 +729,37 @@
       rafId = requestAnimationFrame(animate);
       const dt = Math.min(0.05, clock.getDelta());
       pulseClock += dt;
-
       controls.update();
 
-      // Obrót wału, wariatora, koła i ruch tłoka przy odpalonym silniku
-      if (engineRunning && currentRpm > 100 && !damagedPartKey) {
-        const radPerSec = (currentRpm / 60) * 0.45;
-        crankSpinGroup.rotation.z -= radPerSec * dt;
-        frontVariator.rotation.z -= radPerSec * dt;
-        pistonMesh.position.x = 0.62 + Math.sin(pulseClock * (currentRpm / 140)) * 0.045;
-
-        if (currentRpm > 3900) {
-          const wheelSpeed = ((currentRpm - 3900) / 60) * 0.16;
-          rearClutch.rotation.z -= wheelSpeed * 1.8 * dt;
-          partGroups.wheel.rotation.z -= wheelSpeed * dt;
-          dynoRoller1.rotation.y += wheelSpeed * 2.0 * dt;
-          dynoRoller2.rotation.y += wheelSpeed * 2.0 * dt;
-        }
-        // Drgania silnika 2T na wolnych obrotach
-        rootAssembly.position.y = Math.sin(pulseClock * 55) * 0.0025;
+      if (engineRunning && currentRpm > 100) {
+        const crankAngularSpeed = (currentRpm / 60) * Math.PI * 2;
+        crankSpinGroup.rotation.z -= crankAngularSpeed * dt;
+        frontVariator.rotation.z -= crankAngularSpeed * dt;
+        rearClutch.rotation.z -= crankAngularSpeed * 0.42 * dt;
+        wheelAxis.rotation.z -= crankAngularSpeed * 0.11 * dt;
+        dynoRoller1.rotation.z += crankAngularSpeed * 0.11 * dt;
+        dynoRoller2.rotation.z += crankAngularSpeed * 0.11 * dt;
+        const reciprocation = Math.sin(pulseClock * currentRpm * Math.PI / 30) * 0.045;
+        pistonMesh.position.x = 0.53 + reciprocation;
+        rootAssembly.position.y = Math.sin(pulseClock * (18 + currentRpm / 95)) * (0.0012 + currentRpm / 15000 * 0.004);
+        rootAssembly.rotation.z = Math.sin(pulseClock * 8) * (0.0007 + currentRpm / 18000 * 0.0025);
       } else {
-        rootAssembly.position.y = 0;
+        rootAssembly.position.y *= 0.82;
+        rootAssembly.rotation.z *= 0.82;
       }
+
+      coverFadeValue += (coverFadeTarget - coverFadeValue) * Math.min(1, dt * 5.2);
+      cvtCoverMat.opacity = coverFadeValue * cvtCoverMat.userData.solidOpacity;
+      cvtCoverMat.depthWrite = coverFadeValue > 0.9;
+      cvtCoverMat.needsUpdate = true;
+      fairingMat.opacity = coverFadeValue * fairingMat.userData.solidOpacity;
+      fairingAccentMat.opacity = coverFadeValue * fairingAccentMat.userData.solidOpacity;
+      kickStarter.visible = coverFadeValue > 0.06;
+      coverRibs.visible = coverFadeValue > 0.06;
+      cvtOuterCover.visible = coverFadeValue > 0.015;
+      portingGroup.visible = Boolean(xrayActive && currentSimResult && currentSimResult.setup &&
+        (currentSimResult.setup.porting || currentSimResult.setup.bigBore ||
+         Number(currentSimResult.setup.portingCost || 0) > 0));
 
       // Czerwony puls uszkodzonej części + dym po awarii!
       if (damagedPartKey && partGroups[damagedPartKey]) {
@@ -729,8 +777,8 @@
           const slot = smokePuffs.find((s) => s.life <= 0);
           if (slot) {
             const origin = damagedPartKey === 'cvt'
-              ? new THREE.Vector3(-0.35, 0.58, 0.34)
-              : (damagedPartKey === 'crankshaft' ? new THREE.Vector3(0.32, 0.60, 0.0) : new THREE.Vector3(0.64, 0.68, 0.0));
+              ? new THREE.Vector3(-0.52, 0.56, 0.42)
+              : (damagedPartKey === 'crankshaft' ? new THREE.Vector3(0.12, 0.56, 0.0) : new THREE.Vector3(0.45, 0.70, 0.0));
             slot.maxLife = 1.4 + Math.random() * 0.7;
             slot.life = slot.maxLife;
             slot.mesh.position.set(origin.x + (Math.random() - 0.5) * 0.16, origin.y, origin.z + (Math.random() - 0.5) * 0.16);
@@ -806,8 +854,8 @@
       setDamagedPart,
       setLiveEngineState,
       resetCamera: () => {
-        camera.position.set(2.85, 1.65, 3.35);
-        controls.target.set(0.05, 0.58, 0.0);
+        camera.position.set(3.35, 2.15, 3.55);
+        controls.target.set(-0.12, 0.69, -0.02);
         controls.update();
       },
       dispose
