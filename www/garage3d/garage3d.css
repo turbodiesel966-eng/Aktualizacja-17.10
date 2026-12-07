@@ -59,15 +59,23 @@
   line-height: 1.45;
 }
 
-/* Wybór rodziny silnikowej (4 duże przyciski) */
+/* Wybór rodziny silnikowej — bez przycinania kafelków pod paskiem Aktualizuj */
 .g3d-engine-tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 9px;
+  padding: 7px 3px 4px;
+  margin-top: 2px;
+  align-items: stretch;
+  min-height: auto;
+  height: auto;
+  max-height: none;
+  overflow: visible;
 }
 @media (min-width: 760px) {
   .g3d-engine-tabs {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-top: 10px;
   }
 }
 
@@ -75,12 +83,16 @@
   background: linear-gradient(160deg, #162036, #0c1222);
   border: 1.8px solid #334155;
   border-radius: 13px;
-  padding: 10px;
+  padding: 11px 10px;
   text-align: left;
   color: #e2e8f0;
   cursor: pointer;
   transition: all 0.15s ease;
-  min-height: 58px;
+  min-height: auto;
+  height: 100%;
+  overflow: visible;
+  align-self: stretch;
+  line-height: 1.35;
 }
 .g3d-eng-btn strong {
   display: block;
