@@ -48,6 +48,8 @@ with zipfile.ZipFile(apk) as bundle:
         "assets/public/assets/tile-squish.jpg",
         "assets/public/assets/tile-orders.jpg",
         "assets/public/assets/tile-druciarstwo.jpg",
+        "assets/public/garage3d/garage3d.css",
+        "assets/public/garage3d/models/manifest.json",
     ]
 
     manifest_path = Path("scripts/shared-manifest.json")
@@ -90,6 +92,8 @@ with zipfile.ZipFile(apk) as bundle:
         raise SystemExit("Packaged APK index.html does not load multicylinder motorcycle scripts.")
     if "./motocykle-multi-data.js" not in service_worker or "./motocykle-multi.js" not in service_worker:
         raise SystemExit("Packaged APK service worker does not precache multicylinder motorcycle modules.")
+    if "./garage3d/garage3d-app.js" not in service_worker or "data-nav=\"garage3d\"" not in html:
+        raise SystemExit("Packaged APK is missing Garage 3D & Dyno 2T navigation or offline precache.")
 
     # Weryfikacja pełnej izolacji od produkcyjnego PWA i braku mechanizmu OTA
     blocked_terms = ["WEB_LIVE_BASE", "turbodiesel966-eng.github.io", "fetchLiveWithTimeout", "__naprawnikWebSync", "OTA_HASH_KEY", "syncApkWithWebNow"]

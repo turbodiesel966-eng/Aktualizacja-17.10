@@ -1,4 +1,4 @@
-const CACHE='naprawnik-v5-60-native';
+const CACHE='naprawnik-v5-60-g3d-native';
 const PRECACHE=[
   './index.html',
   './platform-adapter.js',
@@ -17,6 +17,13 @@ const PRECACHE=[
   './vendor/three/BufferGeometryUtils.js',
   './vendor/three/RoomEnvironment.js',
   './assets/models/electrical/manifest.json',
+  './garage3d/garage3d.css',
+  './garage3d/db/engines-db.js',
+  './garage3d/engine-math.js',
+  './garage3d/viewer-3d.js',
+  './garage3d/audio-dyno.js',
+  './garage3d/garage3d-app.js',
+  './garage3d/models/manifest.json',
   './assets/brand/README.txt',
   './manifest.webmanifest',
   './affiliate/catalog.js',

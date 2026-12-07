@@ -107,8 +107,10 @@ for (const file of requiredFiles) {
 }
 // APK-only affiliate catalog and Market UI; never copied into the published PWA.
 await cp(path.join(root, "affiliate"), path.join(webDir, "affiliate"), { recursive: true });
-// Offline Three.js bundle and optional 3D electrical model manifest for Workbench 3D
+// Offline Three.js bundle, Workbench 3D models, and Garage 3D & Dyno 2T module
 await cp(path.join(root, "vendor"), path.join(webDir, "vendor"), { recursive: true });
+await cp(path.join(root, "garage3d"), path.join(webDir, "garage3d"), { recursive: true });
+await rm(path.join(webDir, "garage3d", "test-calibration.js"), { force: true });
 await mkdir(path.join(webDir, "assets"), { recursive: true });
 await cp(path.join(sourceAssets, "models"), path.join(webDir, "assets", "models"), { recursive: true });
 await cp(path.join(sourceAssets, "brand"), path.join(webDir, "assets", "brand"), { recursive: true });

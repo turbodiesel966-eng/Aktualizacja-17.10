@@ -1044,9 +1044,9 @@ test('NAPRAWNIK ETAP 5 — Optymalizacja wydajności (Debounce, Paginacja 610 mo
   const pwaSw = read('sw.js');
   const apkSw = read('www/sw.js');
 
-  // 1. Service Worker v5.60 + nieblokujący precache 3D w PWA + Stale-While-Revalidate dla statyków
-  assert.ok(pwaSw.includes("const CACHE='naprawnik-v5-60';"), 'sw.js musi mieć cache naprawnik-v5-60');
-  assert.ok(apkSw.includes("const CACHE='naprawnik-v5-60-native';"), 'www/sw.js musi mieć cache naprawnik-v5-60-native');
+  // 1. Service Worker v5.60-g3d + nieblokujący precache 3D w PWA + Stale-While-Revalidate dla statyków
+  assert.ok(pwaSw.includes("const CACHE='naprawnik-v5-60-g3d';"), 'sw.js musi mieć cache naprawnik-v5-60-g3d');
+  assert.ok(apkSw.includes("const CACHE='naprawnik-v5-60-g3d-native';"), 'www/sw.js musi mieć cache naprawnik-v5-60-g3d-native');
   assert.ok(pwaSw.includes('const LAZY_3D_PRECACHE=['), 'sw.js musi wydzielać paczkę 3D do nieblokującego LAZY_3D_PRECACHE');
   const criticalPreMatch = pwaSw.match(/const PRECACHE=\[([\s\S]*?)\];/);
   assert.ok(criticalPreMatch && !criticalPreMatch[1].includes('vendor/three/three.module.js'), 'Krytyczny PRECACHE w sw.js nie powinien blokować instalacji ciężkim three.module.js');
@@ -1069,6 +1069,190 @@ test('NAPRAWNIK ETAP 5 — Optymalizacja wydajności (Debounce, Paginacja 610 mo
   for (const needle of ['Czym jest NAPRAWNIK', 'Stół Probierczy 3D', 'FREE_ACCESS_MODE', 'PARTNER_CONFIG', '0010_module_clicks.sql', 'assets/brand/']) {
     assert.ok(manual.includes(needle), `INSTRUKCJA_NAPRAWNIK.md musi zawierać sekcję: ${needle}`);
   }
+});
+
+test('NAPRAWNIK — Moduł Garaż 3D & Hamownia 2T (/garage3d/): lazy-loading, 4 silniki 2T, X-Ray, WebAudio, Drag 200m, URL ?g3d= i offline SW', async () => {
+  const html = read('index.html');
+  const pwaSw = read('sw.js');
+  const apkSw = read('www/sw.js');
+
+  // 1. Brak synchronicznego blokowania startu (lazy-loading dopiero po kliknięciu Garaż 3D lub wejściu z linku ?g3d=)
+  assert.ok(!html.includes('<script src="./garage3d/'), 'index.html nie może ładować ciężkich skryptów garage3d synchronicznie przy starcie');
+  assert.ok(html.includes('function _ensureGarage3DAssets()') && html.includes('function renderGarage3D('), 'Brak funkcji leniwego ładowania Garażu 3D');
+  assert.ok(html.includes('data-nav="garage3d"'), 'Brak zakładki Garaż 3D w głównej nawigacji NAPRAWNIKA');
+  assert.ok(html.includes("id: 'item_garage3d'") && html.includes("min: ''"), 'Kafelek Garaż 3D musi być w 100% darmowy (min: "")');
+  assert.ok(html.includes("params.get('g3d')"), 'Start aplikacji musi obsługiwać krótkie linki projektów ?g3d=');
+
+  // 2. Komplet plików w /garage3d/ i offline Service Worker (PWA + APK)
+  const g3dFiles = [
+    'garage3d/garage3d.css',
+    'garage3d/db/engines-db.js',
+    'garage3d/engine-math.js',
+    'garage3d/viewer-3d.js',
+    'garage3d/audio-dyno.js',
+    'garage3d/garage3d-app.js',
+    'garage3d/models/manifest.json'
+  ];
+  for (const rel of g3dFiles) {
+    assert.ok(fs.existsSync(path.join(root, rel)), `Brak pliku ${rel} w głównym katalogu`);
+    assert.ok(fs.existsSync(path.join(root, 'www', rel)), `Brak pliku www/${rel} w paczce APK`);
+    assert.ok(pwaSw.includes(`'./${rel}'`), `sw.js musi keszować ./${rel} do pracy offline`);
+    assert.ok(apkSw.includes(`'./${rel}'`), `www/sw.js musi keszować ./${rel} w APK`);
+  }
+
+  // 3. Weryfikacja bazy 4 silników, fizyki 2T, kodeka URL (?g3d=) i zapisu localStorage
+  const DB = require(path.join(root, 'garage3d/db/engines-db.js'));
+  const Math2T = require(path.join(root, 'garage3d/engine-math.js'));
+  assert.equal(Object.keys(DB.ENGINES_DB).length, 4, 'Baza musi zawierać dokładnie 4 rodziny silników 2T');
+
+  const vm = require('node:vm');
+  const ctx = { window: { NaprawnikGarageEnginesDB: DB, NaprawnikGarageEngineMath: Math2T } };
+  ctx.window.window = ctx.window;
+  ctx.globalThis = ctx.window;
+  vm.runInNewContext(read('garage3d/garage3d-app.js'), ctx);
+  const G3D = ctx.window.NaprawnikGarage3D;
+  assert.ok(G3D && typeof G3D.encodeSetupCode === 'function' && typeof G3D.decodeSetupCode === 'function', 'Brak publicznego kodeka URL w NaprawnikGarage3D');
+  assert.equal(G3D.STORAGE_KEY, 'naprawnik_garage3d_v1', 'Klucz zapisu localStorage musi nazywać się naprawnik_garage3d_v1');
+
+  const customSetup = {
+    engineId: 'piaggio_bigblock_180',
+    crankcase: 'bb_case_porting',
+    cylinder: 'bb_cyl_malossi172',
+    crankshaft: 'bb_crank_bgm52',
+    exhaust: 'bb_exh_pm59',
+    carburetor: 'bb_carb_phbl25',
+    cvt: 'bb_cvt_multivar_maxi',
+    mainJet: 118,
+    squishMm: 1.05,
+    rollerG: 10.5,
+    riderKg: 80
+  };
+  const encoded = G3D.encodeSetupCode(customSetup, DB);
+  assert.ok(encoded.length > 8 && encoded.length < 120, 'Kod URL projektu powinien być zwięzły');
+  const decoded = G3D.decodeSetupCode(`https://naprawnik-download.pages.dev/?g3d=${encoded}`, DB);
+  assert.ok(decoded, 'Dekoder URL musi odczytać pełny link ?g3d=...');
+  assert.equal(decoded.engineId, 'piaggio_bigblock_180');
+  assert.equal(decoded.cylinder, 'bb_cyl_malossi172');
+  assert.equal(decoded.exhaust, 'bb_exh_pm59');
+  assert.equal(decoded.mainJet, 118);
+  assert.equal(decoded.rollerG, 10.5);
+
+  // 4. Test uruchomieniowy UI + WebAudio + Wykresu Hamowni + Dragu 200m + Karty PNG (zero błędów konsoli)
+  const consoleErrors = [];
+  const makeCtx2d = () => {
+    const grad = { addColorStop() {} };
+    return new Proxy({
+      canvas: { width: 1080, height: 1350 },
+      createLinearGradient: () => grad,
+      createRadialGradient: () => grad,
+      measureText: (t) => ({ width: String(t).length * 8 }),
+      getImageData: () => ({ data: new Uint8ClampedArray(16) })
+    }, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+  };
+  const makeEl = (tag) => {
+    const listeners = {};
+    const el = {
+      tagName: String(tag || 'DIV').toUpperCase(),
+      id: '', className: '', innerHTML: '', textContent: '', value: '50', disabled: false,
+      dataset: {}, style: {},
+      classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+      width: 800, height: 400, clientWidth: 800, clientHeight: 400,
+      getBoundingClientRect: () => ({ width: 800, height: 400, left: 0, top: 0 }),
+      getContext: () => makeCtx2d(),
+      toBlob: (cb) => cb(new Blob(['png'], { type: 'image/png' })),
+      toDataURL: () => 'data:image/png;base64,AA==',
+      appendChild: (c) => c, removeChild() {}, remove() {},
+      click() { (listeners.click || []).forEach(fn => fn({ preventDefault() {}, stopPropagation() {}, currentTarget: el, target: el })); },
+      querySelector: () => makeEl('div'),
+      querySelectorAll: () => [],
+      setAttribute(k, v) { el[k] = v; }, getAttribute(k) { return el[k] || null; },
+      addEventListener(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
+      removeEventListener() {}
+    };
+    return el;
+  };
+  const byId = new Map();
+  const presets = [];
+  const engineBtns = [];
+  const mountRoot = makeEl('div');
+  Object.defineProperty(mountRoot, 'innerHTML', {
+    get() { return this._h || ''; },
+    set(v) {
+      this._h = String(v);
+      byId.clear(); presets.length = 0; engineBtns.length = 0;
+      for (const m of this._h.matchAll(/id="([^"]+)"/g)) { const e = makeEl('div'); e.id = m[1]; byId.set(m[1], e); }
+      for (const m of this._h.matchAll(/data-eng-id="([^"]+)"/g)) { const e = makeEl('button'); e.dataset.engId = m[1]; engineBtns.push(e); }
+      for (const m of this._h.matchAll(/data-preset="([^"]+)"/g)) { const e = makeEl('button'); e.dataset.preset = m[1]; presets.push(e); }
+    }
+  });
+  mountRoot.querySelector = (sel) => (sel.startsWith('#') && byId.get(sel.slice(1))) || makeEl('div');
+  mountRoot.querySelectorAll = (sel) => sel.includes('data-eng-id') ? engineBtns : sel.includes('data-preset') ? presets : [];
+
+  class FakeAudioNode { connect() { return this; } disconnect() {} start() {} stop() {} }
+  const makeParam = (v) => ({ value: v || 0, setTargetAtTime(x) { this.value = x; }, setValueAtTime(x) { this.value = x; }, linearRampToValueAtTime(x) { this.value = x; } });
+  class FakeAudioContext {
+    constructor() { this.state = 'running'; this.currentTime = 0; this.sampleRate = 44100; this.destination = new FakeAudioNode(); }
+    resume() { return Promise.resolve(); }
+    close() { return Promise.resolve(); }
+    createOscillator() { const n = new FakeAudioNode(); n.frequency = makeParam(100); return n; }
+    createGain() { const n = new FakeAudioNode(); n.gain = makeParam(0); return n; }
+    createBiquadFilter() { const n = new FakeAudioNode(); n.frequency = makeParam(800); n.Q = makeParam(1); n.gain = makeParam(0); return n; }
+    createWaveShaper() { return new FakeAudioNode(); }
+    createBuffer(ch, len) { return { getChannelData: () => new Float32Array(len) }; }
+    createBufferSource() { const n = new FakeAudioNode(); n.playbackRate = makeParam(1); return n; }
+  }
+  const store = new Map();
+  let xrayToggled = false;
+  const uiSandbox = {
+    console: { log() {}, warn() {}, error: (...a) => consoleErrors.push(a.join(' ')) },
+    AudioContext: FakeAudioContext, webkitAudioContext: FakeAudioContext,
+    localStorage: { getItem: k => store.get(k) || null, setItem: (k, v) => store.set(k, String(v)) },
+    navigator: { clipboard: { writeText: () => Promise.resolve() } },
+    location: { protocol: 'https:', origin: 'https://naprawnik.test', pathname: '/', search: '' },
+    history: { state: null, replaceState() {} },
+    URL: Object.assign(URL, { createObjectURL: () => 'blob:test', revokeObjectURL() {} }),
+    Blob, Float32Array, Uint8ClampedArray, Math, Number, String, Object, Array, Map, Set, Promise, RegExp, Date, JSON,
+    devicePixelRatio: 2,
+    performance: { now: () => Date.now() },
+    requestAnimationFrame: () => 1, cancelAnimationFrame() {},
+    setTimeout: (fn) => { fn(); return 1; }, clearTimeout() {},
+    document: { createElement: (t) => makeEl(t), body: makeEl('body'), head: makeEl('head') },
+    NaprawnikGarageDB: DB,
+    NaprawnikGarageMath: Math2T,
+    NaprawnikGarageViewer3D: {
+      createGarage3DViewer: async () => ({
+        isXRay: () => xrayToggled,
+        setXRay(v) { xrayToggled = Boolean(v); },
+        applySetupVisuals() {},
+        setLiveEngineState() {},
+        setDamagedPart() {},
+        resetCamera() {},
+        dispose() {}
+      })
+    }
+  };
+  uiSandbox.window = uiSandbox;
+  uiSandbox.globalThis = uiSandbox;
+  vm.createContext(uiSandbox);
+  vm.runInContext(read('garage3d/audio-dyno.js'), uiSandbox);
+  vm.runInContext(read('garage3d/garage3d-app.js'), uiSandbox);
+
+  const ctrl = await uiSandbox.NaprawnikGarage3D.mount(mountRoot, encoded);
+  byId.get('g3dBtnXRay').click();
+  assert.equal(xrayToggled, true, 'Przycisk X-Ray musi przełączać tryb rentgenowski widoku 3D');
+  byId.get('g3dBtnStart').click();
+  byId.get('g3dBtnDynoPull').click();
+  byId.get('g3dBtnAutoTune').click();
+  const trapPreset = presets.find(b => b.dataset.preset === 'grenade');
+  if (trapPreset) trapPreset.click();
+  byId.get('g3dBtnRunDrag').click();
+  await byId.get('g3dBtnCopyLink').click();
+  await byId.get('g3dBtnExportPng').click();
+  for (const eb of engineBtns) eb.click();
+  ctrl.dispose();
+
+  assert.equal(consoleErrors.length, 0, 'Moduł Garaż 3D nie może generować błędów w konsoli: ' + consoleErrors.join('; '));
+  assert.ok(store.has('naprawnik_garage3d_v1'), 'Konfigurator musi automatycznie zapisywać projekt w localStorage (naprawnik_garage3d_v1)');
 });
 
 

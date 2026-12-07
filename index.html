@@ -2079,6 +2079,7 @@ body.free-access-mode .free-mode-hide-paywall{
   <div class="screen" id="screen"></div>
   <div class="nav">
     <div class="nav-item" data-nav="home"><span aria-hidden="true">🏠</span><span>Home</span></div>
+    <div class="nav-item" data-nav="garage3d"><span aria-hidden="true">🏎️</span><span>Garaż 3D</span></div>
     <div class="nav-item" data-nav="market" aria-label="NAPRAWNIK MARKET"><img src="./assets/naprawnik-market-icon.svg" alt="" width="25" height="25" style="display:block;width:25px;height:25px;object-fit:contain;margin:0 auto 2px"><span>Market</span></div>
     <div class="nav-item" data-nav="plans" onclick="window.npOpenAffiliateWallet ? window.npOpenAffiliateWallet() : nav('plans')"><span class="nav-wallet-badge">10 zł</span><span aria-hidden="true">💰</span><span>Portfel</span></div>
     <div class="nav-item" data-nav="vehicles"><span aria-hidden="true">🛵</span><span>Garaż</span></div>
@@ -4087,7 +4088,7 @@ function renderLocked(min,label,backJs){
    '<div class="btn" onclick="nav(\'plans\')">Porównaj plany / aktywuj licencję</div></div>';
 }
 const NAV_MIN={orders:'warsztat',orderDetail:'warsztat',clients:'warsztat',log:'warsztat',checklist:'warsztat',obd:'pro',models:'pro',pinouts:'pro'};
-const NAV_LABEL={orders:'Karta Zlecenia Serwisowego',orderDetail:'Szczegóły Zlecenia',lab:'Elektroniczne Laboratorium',servicePlan:'Automatyczny Plan Serwisowy',parts:'Inteligentny dobór części',clients:'Klienci',log:'Czarna Skrzynka',checklist:'Checklisty warsztatowe',obd:'Baza kodów OBD',models:'Profile konkretnych silników',druciarstwo:'DRUCIARSTWO — Kreatywne Naprawy Garażowe',multicyl:'MOTOCYKLE 3–4 CYLINDRY (400–650 cm³)',vin:'Czytnik i Dekoder VIN',power:'Jak łatwo zyskać moc — Odblokowanie i Serwis Mocy',assistant:'Darmowy Lokalny Asystent Diagnostyczny Offline',workbench3d:'Interaktywny Stół Probierczy 3D (Elektryka)'};
+const NAV_LABEL={orders:'Karta Zlecenia Serwisowego',orderDetail:'Szczegóły Zlecenia',lab:'Elektroniczne Laboratorium',servicePlan:'Automatyczny Plan Serwisowy',parts:'Inteligentny dobór części',clients:'Klienci',log:'Czarna Skrzynka',checklist:'Checklisty warsztatowe',obd:'Baza kodów OBD',models:'Profile konkretnych silników',druciarstwo:'DRUCIARSTWO — Kreatywne Naprawy Garażowe',multicyl:'MOTOCYKLE 3–4 CYLINDRY (400–650 cm³)',vin:'Czytnik i Dekoder VIN',power:'Jak łatwo zyskać moc — Odblokowanie i Serwis Mocy',assistant:'Darmowy Lokalny Asystent Diagnostyczny Offline',workbench3d:'Interaktywny Stół Probierczy 3D (Elektryka)',garage3d:'Garaż 3D & Hamownia 2T (Konfigurator i Drag 200m)'};
 /* ===== Funkcje warsztatu ===== */
 function workshopInfo(){const w=load('naprawnik_workshop');return (Array.isArray(w)&&w[0])||{};}
 function editWorkshop(){
@@ -4311,11 +4312,12 @@ const MAIN_MODULES = [
     image: './assets/mod-tools.jpg',
     shortDesc: 'Momenty Nm (1–4 cyl.) • Stroiciel gaźnika • CVT<br>Kalkulator Squish/CR • Cennik • Janusz',
     desc: 'Tabele momentów dokręcania Nm (głowica i świece 1–4 cyl.), Stroiciel Gaźnika, Kalkulator Tuningu CVT, Kalkulator Squish/CR i mieszanki 2T, Cennik części, Janusz 3000 oraz Ustawienia.',
-    pills: ['Momenty Nm 1–4 cyl.', 'Stroiciel gaźnika', 'Tuning CVT', 'Squish / CR / 2T', 'Janusz 3000'],
+    pills: ['🏎️ Garaż 3D & Hamownia 2T', 'Momenty Nm 1–4 cyl.', 'Stroiciel gaźnika', 'Tuning CVT', 'Squish / CR / 2T'],
     groups: [
       {
         groupTitle: 'Eksperckie Kalkulatory i Symulatory Warsztatowe',
         items: [
+          { id: 'item_garage3d', icon: '🏎️', theme: 'orange', image: './assets/tile-jetting.jpg', spriteIdx: 6, title: '🏎️ Garaż 3D & Hamownia 2T (Konfigurator + Drag 200m)', desc: '4 silniki 2T w 3D (X-Ray) • Realne części (Stage6, Malossi, 2Fast, PM59) • Hamownia Przed/Po • Dźwięk 2T • Drag 200m.', view: 'garage3d', arg: null, min: '' },
           { id: 'item_power_guides', icon: '🚀', theme: 'orange', spriteIdx: 6, title: 'Jak łatwo zyskać moc (Odblokowanie 2T / 4T & Serwis 250–600cc)', desc: 'Krok po kroku: blokady 2T 50/70cc, 4T 50/72/110/125cc oraz odzyskanie mocy w 250–600cc.', view: 'power', arg: 'all', min: '' },
           { id: 'item_torque_tables', icon: '🔩', theme: 'green', spriteIdx: 7, title: 'Tabele Momentów Dokręcania Nm (1–4 cyl. • 50–1000+ cm³)', desc: 'Głowica i świece zapłonowe co ~150 cm³ • Wariator • Luzy zaworowe 4T • Gwinty M5–M14.', view: 'torque', arg: '4T', min: '' },
           { id: 'item_multicyl_cylindry', icon: '📊', theme: 'green', spriteIdx: 7, title: 'Porównanie Cylindrów 1–4 (R3/R4) & Kalkulator Płytek Zaworowych', desc: 'Karta pomiarowa Cyl 1–3 / 1–4 (kompresja, Leak Down, podciśnienia, temp.) + Shim Calculator.', view: 'multicyl', arg: 'cylindry', min: '' },
@@ -4360,7 +4362,7 @@ function getAllModuleItems(){
   return list;
 }
 
-const DEFAULT_FAV_TOOLS = ['item_torque_tables', 'item_jetting', 'item_cvt', 'item_pinouts', 'item_druciarstwo', 'item_catalog'];
+const DEFAULT_FAV_TOOLS = ['item_garage3d', 'item_torque_tables', 'item_jetting', 'item_cvt', 'item_pinouts', 'item_druciarstwo'];
 
 function getFavoriteToolIds(){
   try {
@@ -4566,6 +4568,7 @@ function renderModuleView(modId){
       </div>
       <div class="neon-grid special-grid" id="expertTileGrid">
         ${mod.id === 'mod_tools' ? `
+          ${tile('🏎️','GARAŻ 3D & HAMOWNIA 2T','garage3d',null,'4 bazy 2T • X-Ray 3D • Dźwięk WebAudio<br>Hamownia Przed/Po • Drag 200m • Karta PNG','',{theme:'orange',goldTitle:true,isSpecial:true,image:'./assets/tile-jetting.jpg'})}
           ${tile('🚀','JAK ŁATWO ZYSKAĆ MOC','power','all','Odblokowanie 2T 50/70 • 4T 50–125cc<br>Przywrócenie mocy 250–600cc','',{theme:'orange',goldTitle:true,isSpecial:true,image:'./assets/tile-jetting.jpg'})}
           ${tile('🔩','MOMENTY DOKRĘCANIA Nm','torque','4T','Głowica i świece 1–4 cyl. (50–1000+ cm³)<br>Wariator • Luzy zaworowe • Gwinty','',{theme:'green',goldTitle:true,isSpecial:true,image:'./assets/tile-squish.jpg'})}
           ${tile('🫁','STROICIEL GAŹNIKA','jetting',null,'Dobór dyszy głównej i iglicy<br>50cc / 70cc / Filtr stożkowy','',{theme:'orange',goldTitle:true,isSpecial:true,image:'./assets/tile-jetting.jpg'})}
@@ -4666,6 +4669,7 @@ function renderHome(){
     </div>
     <div class="symptom-chips-row" aria-label="Szybkie filtry objawów">
       <button type="button" class="symptom-chip" style="border-color:#00f57a;color:#00f57a;font-weight:900" onclick="window.npOpenAffiliateWallet ? window.npOpenAffiliateWallet() : nav('plans')">💰 Portfel / Zarabiaj</button>
+      <button type="button" class="symptom-chip" style="border-color:#f97316;color:#fed7aa;font-weight:900" onclick="nav('garage3d')">🏎️ Garaż 3D &amp; Hamownia 2T</button>
       <button type="button" class="symptom-chip" style="border-color:#38bdf8;color:#bae6fd;font-weight:900" onclick="nav('workbench3d')">⚡ Stół Probierczy 3D</button>
       <button type="button" class="symptom-chip" style="border-color:#22d3ee;color:#67e8f9;font-weight:900" onclick="nav('assistant')">🧠 Asystent Offline</button>
       <button type="button" class="symptom-chip free-mode-hide-paywall" style="border-color:var(--hero);color:var(--hero);font-weight:900" onclick="nav('plans')">⭐ PRO / Portfel</button>
@@ -4743,6 +4747,17 @@ function renderHome(){
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <button type="button" class="btn" style="width:auto;margin:0;padding:10px 16px;background:linear-gradient(135deg,#10b981,#eab308);color:#04120a;border:none;font-weight:900;font-size:12.5px;box-shadow:0 0 14px rgba(16,185,129,0.4)" onclick="event.stopPropagation();window.npOpenAffiliateWallet ? window.npOpenAffiliateWallet() : nav('plans')">Odbierz / Zarabiaj →</button>
+    </div>
+  </div>
+
+  <div class="diag-card section-accent-orange" id="homeGarage3DBanner" style="margin:10px 0 14px;cursor:pointer;border:1.8px solid #f97316;box-shadow:0 10px 26px rgba(0,0,0,.45),0 0 20px rgba(249,115,22,.18)" onclick="nav('garage3d')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}">
+    <div class="sec-mini-banner"><span>🏎️ NOWY MODUŁ 3D • 100% DARMOWY OFFLINE</span><span>THREE.JS • WEBAUDIO • DRAG 200M</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div style="flex:1;min-width:230px">
+        <h2 style="margin:4px 0 4px;color:#ffe066;font-size:17px;font-weight:900">🏎️ Garaż 3D &amp; Hamownia 2T — Złóż Setup, Odpal i Ścigaj się!</h2>
+        <div style="font-size:12px;color:#e2e8f0;line-height:1.45">Minarelli LC (Aerox/SR50), Piaggio Hi-Per2, Peugeot 50 oraz Big Block 172/180 • Widok <b>X-Ray 3D</b> • Wykres <b>Przed i Po (KM/Nm)</b> • Syntezator dźwięku 2T • Symulator awarii i <b>Drag 200m</b> z linkiem dla kolegi!</div>
+      </div>
+      <button type="button" class="btn" style="width:auto;margin:0;padding:11px 18px;background:linear-gradient(135deg,#f97316,#eab308);color:#0f172a;border:none;font-weight:900;font-size:13px;box-shadow:0 0 16px rgba(249,115,22,.45)" onclick="event.stopPropagation();nav('garage3d')">Wjedź na Hamownię 3D →</button>
     </div>
   </div>
 
@@ -6186,16 +6201,18 @@ function doSearch(){
   const engs=(typeof engineProfiles!=='undefined'?engineProfiles:[]).filter(p=>has(p.name,p.family,p.info,(p.checks||[]).join(' '))).slice(0,5);
   const pwr=(typeof POWER_GUIDES!=='undefined'?POWER_GUIDES:[]).filter(g=>has(g.title,g.groupLabel,g.tags,g.effect,(g.steps||[]).join(' '),g.caution)).slice(0,5);
   const wb3dHits=has('stół probierczy 3d elektryka symulator three.js podłączenie cdi regulator stator impulsator multimetr sondy zwarcie test dymny bezpiecznik 15a iskra świeca')?[{id:'workbench3d'}]:[];
+  const g3dHits=has('garaż 3d garaz 3d hamownia 2t drag 200m x-ray konfigurator tuning minarelli aerox piaggio hiper2 runner 180 peugeot speedfight stage6 malossi mhr polini evo 2fast pm59 jollymoto roost zatarcie dziura w tłoku')?[{id:'garage3d'}]:[];
   const leaves=(typeof diagLeaves!=='undefined'?diagLeaves:[]).map((x,idx)=>({...x,idx})).filter(x=>has(x.path.join(' '),(x.node.causes||[]).join(' '))).slice(0,6);
 
   Promise.resolve().then(()=>paDbRequest('readonly','all')).catch(()=>[]).then(rows=>{
     const el=$('#results'); if(!el || normalizeSearchText($('#q')?.value||'')!==q) return;
     const cs=(rows||[]).filter(r=>r&&has(r.make,r.model,r.symptoms,r.extra,r.analysis)&&/^pa_[a-z0-9_]+$/i.test(String(r.id)));
-    if(![wb3dHits,notes,logs,rems,vs,rs,cs,kCases,schems,meters,flows,engs,pwr,leaves].some(a=>a.length)){
-      el.innerHTML='<div class="empty">Brak wyników — spróbuj krótszej frazy (np. „stół 3d”, „iskra”, „ładowanie”, „gaźnik”, „CVT”, „moc”).</div>';
+    if(![g3dHits,wb3dHits,notes,logs,rems,vs,rs,cs,kCases,schems,meters,flows,engs,pwr,leaves].some(a=>a.length)){
+      el.innerHTML='<div class="empty">Brak wyników — spróbuj krótszej frazy (np. „garaż 3d”, „hamownia”, „stół 3d”, „iskra”, „gaźnik”, „CVT”).</div>';
       return;
     }
     el.innerHTML=
+      g3dHits.map(()=>`<div class="entry srch-g3d" style="cursor:pointer;border-left:3px solid #f97316;padding-left:8px"><b>🏎️ Garaż 3D &amp; Hamownia 2T · Konfigurator, X-Ray, Dźwięk 2T i Drag 200m</b><small>Minarelli LC, Piaggio Hi-Per2, Peugeot 50, Big Block 180 · Wykres KM/Nm Przed i Po · Udostępnij projekt PNG/Link</small></div>`).join('')+
       wb3dHits.map(()=>`<div class="entry srch-wb3d" style="cursor:pointer;border-left:3px solid #22d3ee;padding-left:8px"><b>⚡ Stół Probierczy 3D (Elektryka) · Symulator Three.js Offline</b><small>Łącz przewody pin-do-pin (Stator, CDI, Regulator, Świeca, Aku) · Wirtualny Multimetr · Test dymny</small></div>`).join('')+
       pwr.map(g=>`<div class="entry srch-pwr" data-pid="${escapeHtml(g.id)}" style="cursor:pointer;border-left:3px solid #f97316;padding-left:8px"><b>🚀 Jak zyskać moc · ${escapeHtml(g.title)}</b><small>${escapeHtml(g.groupLabel)} · Efekt: ${escapeHtml(g.effect)}</small></div>`).join('')+
       kCases.map(c=>`<div class="entry srch-know" data-kid="${escapeHtml(c.id)}" style="cursor:pointer;border-left:3px solid #00e5ff;padding-left:8px"><b>🧭 Usterka / naprawa · ${escapeHtml(c.title)}</b><small>${escapeHtml(knowledgeCategory(c))} · ${escapeHtml(c.tags)}</small></div>`).join('')+
@@ -6210,6 +6227,7 @@ function doSearch(){
       rems.map(r=>`<div class="entry"><b>📅 Przypomnienie · ${escapeHtml(r.vin||'—')}</b><small>${escapeHtml(r.date||'')}</small><div>${escapeHtml(r.desc||'')}</div></div>`).join('')+
       notes.map(n=>`<div class="entry"><b>📝 Notatka · ${escapeHtml(n.vin||'—')}</b><small>${escapeHtml(n.date||'')}</small><div>${escapeHtml(n.text||'')}</div></div>`).join('')+
       logs.map(l=>`<div class="entry"><b>📦 Log · ${escapeHtml(l.vin||'—')}</b><small>${escapeHtml(l.date||'')}</small><div>${escapeHtml(l.desc||'')}</div></div>`).join('');
+    el.querySelectorAll('.srch-g3d').forEach(e=>e.addEventListener('click',()=>{ nav('garage3d'); }));
     el.querySelectorAll('.srch-wb3d').forEach(e=>e.addEventListener('click',()=>{ nav('workbench3d'); }));
     el.querySelectorAll('.srch-pwr').forEach(e=>e.addEventListener('click',()=>{ nav('power', e.dataset.pid); }));
     el.querySelectorAll('.srch-know').forEach(e=>e.addEventListener('click',()=>{ nav('knowledge'); setTimeout(()=>jumpToKnowledge(e.dataset.kid), 30); }));
@@ -7704,13 +7722,16 @@ function restoreScrollPos(pos){
 function nav(view, arg, restoreState){
   const isBack = Boolean(restoreState);
 
-  // Zwalnianie pamięci WebGL (Three.js) przy opuszczeniu Stołu Probierczego 3D
-  if(view !== 'workbench3d'){
+  // Zwalnianie pamięci WebGL (Three.js) i Web Audio przy opuszczeniu widoków 3D
+  if(view !== 'workbench3d' && window.NaprawnikWorkbench3D && typeof window.NaprawnikWorkbench3D.dispose === 'function'){
+    window.NaprawnikWorkbench3D.dispose();
+  }
+  if(view !== 'garage3d' && window.NaprawnikGarage3D && typeof window.NaprawnikGarage3D.dispose === 'function'){
+    window.NaprawnikGarage3D.dispose();
+  }
+  if(view !== 'workbench3d' && view !== 'garage3d'){
     const fr = document.querySelector('.frame');
     if(fr && fr.classList) fr.classList.remove('wide-workbench');
-    if(window.NaprawnikWorkbench3D && typeof window.NaprawnikWorkbench3D.dispose === 'function'){
-      window.NaprawnikWorkbench3D.dispose();
-    }
   }
 
   // 1. Zapisz bieżącą pozycję przewijania widoku opuszczanego
@@ -7750,7 +7771,7 @@ function nav(view, arg, restoreState){
     };
   }
 
-  currentNav = view==='market' ? 'market' : (view==='search'||view==='settings'||view==='vehicles'||view==='vehicleDetail') ? (view==='vehicleDetail'?'vehicles':view) : 'home';
+  currentNav = view==='garage3d' ? 'garage3d' : view==='market' ? 'market' : (view==='search'||view==='settings'||view==='vehicles'||view==='vehicleDetail') ? (view==='vehicleDetail'?'vehicles':view) : 'home';
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active', n.dataset.nav===currentNav));
   updatePlanBadge();
 
@@ -7846,6 +7867,7 @@ function nav(view, arg, restoreState){
   else if(view==='power') renderPowerGuides(arg);
   else if(view==='assistant') renderOfflineAssistant(arg);
   else if(view==='workbench3d') renderWorkbench3D();
+  else if(view==='garage3d') renderGarage3D(arg);
   else if(view==='druciarstwo') renderDruciarstwo(arg);
   else if(view==='multicyl') renderMulticyl(arg);
   else if(view==='vin') renderVinReader(arg);
@@ -8075,6 +8097,92 @@ function renderWorkbench3D(){
     });
 }
 
+let _g3dAssetsPromise = null;
+function _loadLocalStylesheetOnce(href){
+  return new Promise((resolve) => {
+    const existing = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).find(l => l.getAttribute('href') === href);
+    if (existing) { resolve(); return; }
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.onload = () => resolve();
+    link.onerror = () => resolve();
+    document.head.appendChild(link);
+  });
+}
+
+function _ensureGarage3DAssets(){
+  if (
+    window.NaprawnikGarageDB &&
+    window.NaprawnikGarageMath &&
+    window.NaprawnikGarageViewer3D &&
+    window.NaprawnikGarageAudioDyno &&
+    window.NaprawnikGarage3D
+  ) {
+    return Promise.resolve();
+  }
+  if (!_g3dAssetsPromise) {
+    _g3dAssetsPromise = _loadLocalStylesheetOnce('./garage3d/garage3d.css')
+      .then(() => _loadLocalScriptOnce('./garage3d/db/engines-db.js'))
+      .then(() => _loadLocalScriptOnce('./garage3d/engine-math.js'))
+      .then(() => _loadLocalScriptOnce('./garage3d/viewer-3d.js'))
+      .then(() => _loadLocalScriptOnce('./garage3d/audio-dyno.js'))
+      .then(() => _loadLocalScriptOnce('./garage3d/garage3d-app.js'))
+      .catch(err => {
+        _g3dAssetsPromise = null;
+        throw err;
+      });
+  }
+  return _g3dAssetsPromise;
+}
+
+function renderGarage3D(initialCode){
+  const fr = document.querySelector('.frame');
+  if (fr && fr.classList) fr.classList.add('wide-workbench');
+  screen.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <div class="btn back" style="margin:0" onclick="nav('home')">← Panel Główny</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="wb3d-chip" onclick="nav('jetting')">🫁 Stroiciel Gaźnika</button>
+        <button type="button" class="wb3d-chip" onclick="nav('cvt')">⚙️ Kalkulator CVT</button>
+        <button type="button" class="wb3d-chip" onclick="nav('mix')">⚡ Squish / CR</button>
+      </div>
+    </div>
+    <div id="garage3dMountRoot">
+      <div class="wb3d-loading">
+        <div class="wb3d-spinner"></div>
+        <div style="font-weight:800;font-size:14px;margin-top:10px">Ładowanie Garażu 3D &amp; Hamowni 2T (lazy-load offline)…</div>
+      </div>
+    </div>
+  `;
+  _ensureGarage3DAssets()
+    .then(() => {
+      const mountRoot = document.getElementById('garage3dMountRoot');
+      if (!mountRoot) return;
+      if (window.NaprawnikGarage3D && typeof window.NaprawnikGarage3D.mount === 'function') {
+        window.NaprawnikGarage3D.mount(mountRoot, initialCode || null);
+      }
+    })
+    .catch(err => {
+      const mountRoot = document.getElementById('garage3dMountRoot');
+      if (mountRoot) {
+        mountRoot.innerHTML = `<div class="card" style="border-color:#ef4444;color:#fca5a5"><b>⚠️ Błąd ładowania Garażu 3D &amp; Hamowni 2T:</b> ${escapeHtml(String(err && err.message || err))}</div>`;
+      }
+    });
+}
+
+function openInitialRouteFromUrl(){
+  try {
+    const params = new URLSearchParams(typeof location !== 'undefined' && location.search ? location.search : '');
+    const g3dCode = params.get('g3d');
+    if (g3dCode) {
+      nav('garage3d', g3dCode);
+      return;
+    }
+  } catch (_) {}
+  nav('home');
+}
+
 let _offlineCorpusCache = null;
 let _offlineCorpusSig = '';
 
@@ -8090,6 +8198,18 @@ function buildOfflineAssistantCorpus(){
   if (_offlineCorpusCache && _offlineCorpusSig === sig) return _offlineCorpusCache;
 
   const items = [
+    {
+      id: 'g3d_dyno_2t_simulator',
+      badge: '🏎️ Garaż 3D & Hamownia 2T',
+      badgeColor: '#f97316',
+      title: 'Garaż 3D & Hamownia 2T: Konfigurator (Minarelli, Piaggio, Peugeot, Big Block 180), X-Ray 3D, Dźwięk 2T i Drag 200m',
+      startHint: 'Składaj realne setupy 2T (Stage6, Malossi MHR, Polini Evo, 2Fast, PM59), sprawdzaj kolor świecy, krzywą KM/Nm Przed i Po, symulacje zatarcia/zerwania paska oraz ścigaj się na 200 m.',
+      actionLabel: 'Otwórz Garaż 3D & Hamownię 2T →',
+      actionJs: "nav('garage3d')",
+      hayTitle: normalizeSearchText('garaz 3d hamownia 2t konfigurator tuning drag 200m x-ray minarelli aerox piaggio hiper2 runner 180 peugeot speedfight'),
+      hayBody: normalizeSearchText('stage6 streetrace rt mk2 malossi mhr 172 polini evolution 2fast 86cc 94cc pm59 jollymoto yasuni r c16 dellorto phbg pwk rolki dysza squish kolor swiecy zatarcie dziura w tloku zerwany pasek cvt'),
+      priorityBoost: 16
+    },
     {
       id: 'wb3d_interactive_bench',
       badge: '⚡ Stół Probierczy 3D',
@@ -9114,7 +9234,7 @@ function pinKey(d){
   }
   // weryfikacja przy odblokowywaniu
   if(pinEntry.length===4){
-    if(pinEntry===pin){ pinEntry=''; hideLock(); nav('home'); }
+    if(pinEntry===pin){ pinEntry=''; hideLock(); openInitialRouteFromUrl(); }
     else { alert('Zły PIN. Spróbuj ponownie.'); pinEntry=''; showLock(); }
   } else showLock();
 }
@@ -12052,7 +12172,7 @@ function zoomPhoto(dataUrl){
 try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
 // ---------- SYSTEM SZYBKICH AKTUALIZACJI APLIKACJI ----------
 const CURRENT_APP_VERSION = "5.60";
-const CURRENT_APP_BUILD = 1796206800000;
+const CURRENT_APP_BUILD = 1796675200000;
 let isAppUpdateAvailable = false;
 function triggerUpdateState(){
   if (isAppUpdateAvailable) return;
@@ -12242,7 +12362,7 @@ if (typeof setTimeout === "function") {
     checkForAppUpdates(false);
   }, 1500);
 }
-if(pin){ showLock(); } else { nav('home'); }
+if(pin){ showLock(); } else { openInitialRouteFromUrl(); }
 // Płatności i licencje inicjalizuje billing.js po załadowaniu aplikacji.
 </script>
 <script src="./katalog-techniczny.js"></script>

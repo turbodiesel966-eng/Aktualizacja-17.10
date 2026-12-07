@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "description": "Opcjonalne modele .glb dla Garażu 3D & Hamowni 2T NAPRAWNIK. Wrzucenie pliku .glb i dopisanie ścieżki poniżej automatycznie podmieni model zastępczy przez GLTFLoader.",
+  "models": {}
+}
+
