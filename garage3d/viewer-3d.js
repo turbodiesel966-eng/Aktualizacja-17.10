@@ -487,6 +487,12 @@
     const stockTail = addTube(boxExhaustGrp, [[-0.9,0.43,-0.42],[-1.12,0.49,-0.41],[-1.2,0.58,-0.4]], 0.035, exhaustSteelMat, 18);
 
     const expansionSteelMat = new THREE.MeshStandardMaterial({ color:0xb8a17d, metalness:0.91, roughness:0.24 });
+    const silencerProfile = [
+      new THREE.Vector2(0,0), new THREE.Vector2(0.052,0), new THREE.Vector2(0.07,0.035),
+      new THREE.Vector2(0.082,0.11), new THREE.Vector2(0.082,0.37), new THREE.Vector2(0.068,0.44),
+      new THREE.Vector2(0.05,0.47), new THREE.Vector2(0,0.47)
+    ];
+    const silencerCanGeometry = new THREE.LatheGeometry(silencerProfile, 32);
     const heatTintMat = new THREE.MeshStandardMaterial({ color:0x9a6b45, metalness:0.94, roughness:0.22 });
     const weldMat = new THREE.MeshStandardMaterial({ color:0x66717c, metalness:0.9, roughness:0.2 });
     const silencerCarbonMat = new THREE.MeshStandardMaterial({ color:0x1f2937, metalness:0.36, roughness:0.34 });
@@ -518,8 +524,8 @@
         new THREE.Vector3(-1.03,0.61,-0.38),new THREE.Vector3(-1.08,0.79,-0.34),new THREE.Vector3(-1.1,0.91,-0.31)
       ]);
       addMesh(group,new THREE.TubeGeometry(stingerCurve,20,raceLevel?0.035:0.029,12,false),expansionSteelMat);
-      const silencer = addMesh(group,new THREE.CylinderGeometry(0.065,0.095,0.47,24),silencerCarbonMat,{ x:-1.12,y:0.98,z:-0.31 },{ z:-0.28 });
-      const cap = addMesh(group,new THREE.CylinderGeometry(0.054,0.054,0.035,24),machinedMat,{ x:-1.19,y:1.2,z:-0.31 },{ z:-0.28 });
+      const silencer = addMesh(group,silencerCanGeometry,silencerCarbonMat,{ x:-1.12,y:0.74,z:-0.31 },{ z:-Math.PI / 2 - 0.28 });
+      const cap = addMesh(group,new THREE.CylinderGeometry(0.054,0.054,0.035,24),machinedMat,{ x:-1.2,y:1.18,z:-0.31 },{ z:-0.28 });
       return group;
     }
     const sportChamberGrp = buildExpansionChamberGroup(false);
