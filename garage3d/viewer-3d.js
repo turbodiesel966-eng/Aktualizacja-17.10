@@ -729,6 +729,10 @@
       tryLoadOptionalGlb(simResult.engine.id);
 
       const { cylinder, carburetor, exhaust } = simResult.parts;
+      const isMinarelliLC = simResult.engine.id === 'minarelli_horiz_lc';
+      minarelliOemGroup.visible = isMinarelliLC;
+      // Model OEM Minarelli LC pozostaje oddzielną warstwą, aby pozostałe rodziny silników
+      // zachowały dotychczasową geometrię. X-Ray steruje widocznością przez nadrzędną grupę.
       const isBigBlock = simResult.engine.id === 'piaggio_bigblock_180';
       const scale = isBigBlock ? 1.24 : (cylinder.cc > 80 ? 1.14 : 1.0);
       cylGroupInner.scale.setScalar(scale);
