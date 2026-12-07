@@ -226,7 +226,9 @@
     }
     const rollerHousing = addMesh(scene, new THREE.BoxGeometry(1.05, 0.18, 1.22), dynoRailMat, { x: -1.02, y: 0.08, z: 0 });
     rollerHousing.position.y = -0.015;
-    const dynoRollerMat = new THREE.MeshStandardMaterial({ color: 0x8192a5, metalness: 0.92, roughness: 0.2 });
+    dynoRollerMat.color.setHex(0x8192a5);
+    dynoRollerMat.metalness = 0.92;
+    dynoRollerMat.roughness = 0.2;
     const rollerAccentMat = new THREE.MeshStandardMaterial({ color: 0x2d3b4b, metalness: 0.88, roughness: 0.3 });
     const dynoRoller1 = new THREE.Group();
     const dynoRoller2 = new THREE.Group();
