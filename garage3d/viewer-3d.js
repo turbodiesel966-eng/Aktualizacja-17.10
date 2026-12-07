@@ -96,51 +96,6 @@
     scene.add(platform);
 
     const dynoRollerMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.88, roughness: 0.26 });
-    const dynoRoller1 = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.92, 28), dynoRollerMat);
-    dynoRoller1.rotation.x = Math.PI / 2;
-    dynoRoller1.position.set(-1.18, 0.05, 0);
-    scene.add(dynoRoller1);
-    const dynoRoller2 = dynoRoller1.clone();
-    dynoRoller2.position.set(-0.74, 0.05, 0);
-    scene.add(dynoRoller2);
-
-    // Rejestry grup części i materiałów (pod X-Ray i czerwony alarm awarii)
-    const rootAssembly = new THREE.Group();
-    scene.add(rootAssembly);
-
-    const partGroups = {
-      crankcase: new THREE.Group(),
-      cylinder: new THREE.Group(),
-      crankshaft: new THREE.Group(),
-      exhaust: new THREE.Group(),
-      carburetor: new THREE.Group(),
-      cvt: new THREE.Group(),
-      plastics: new THREE.Group(),
-      wheel: new THREE.Group()
-    };
-    Object.values(partGroups).forEach((g) => rootAssembly.add(g));
-
-    const xrayMaterials = [];
-    function makeXRayCoverMaterial(hexColor, baseOpacity) {
-      const m = new THREE.MeshPhysicalMaterial({
-        color: hexColor,
-        roughness: 0.28,
-        metalness: 0.18,
-        clearcoat: 0.7,
-        transparent: true,
-        opacity: baseOpacity !== undefined ? baseOpacity : 1.0
-      });
-      m.userData.solidOpacity = baseOpacity !== undefined ? baseOpacity : 1.0;
-      xrayMaterials.push(m);
-      return m;
-    }
-
-    // Materiały bazowe PBR
-    const castAluMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.82, roughness: 0.36 });
-    const darkAluMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.76, roughness: 0.42 });
-    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.94, roughness: 0.16 });
-    const rubberMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.86, metalness: 0.05 });
-
     // Geometria robocza poziomego zespołu napędowego 2T Minarelli / Piaggio
     const metalAluMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: 0.75, roughness: 0.35 });
     const machinedMat = new THREE.MeshStandardMaterial({ color: 0xd7dde2, metalness: 0.88, roughness: 0.22 });
@@ -659,25 +614,6 @@
             failurePulseMaterials.delete(material);
           }
         });
-      });
-    }
-
-    // Stan animacji i X-Ray
-    let xrayActive = false;
-    let damagedPartKey = null;
-    let failureCode = null;
-    let currentRpm = 0;
-    let engineRunning = false;
-    let disposed = false;
-    let rafId = 0;
-    let smokeTimer = 0;
-
-    function setXRay(enabled) {
-      xrayActive = Boolean(enabled);
-      xrayMaterials.forEach((m) => {
-        m.opacity = xrayActive ? 0.14 : m.userData.solidOpacity;
-        m.depthWrite = !xrayActive;
-        m.needsUpdate = true;
       });
     }
 
