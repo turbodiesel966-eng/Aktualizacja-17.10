@@ -40,7 +40,7 @@
     scene.fog = new THREE.FogExp2(0x090d16, 0.045);
 
     const camera = new THREE.PerspectiveCamera(40, w0 / h0, 0.1, 45);
-    camera.position.set(2.85, 1.65, 3.35);
+    camera.position.set(3.35, 2.15, 3.55);
 
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -67,31 +67,31 @@
     const controls = new OrbitControls(camera, canvas);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.target.set(0.05, 0.58, 0.0);
+    controls.target.set(-0.12, 0.69, -0.02);
     controls.minDistance = 1.5;
     controls.maxDistance = 7.5;
     controls.maxPolarAngle = Math.PI * 0.49;
 
     // Oświetlenie stanowiska hamowni
-    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.7));
+    scene.add(new THREE.HemisphereLight(0xe2efff, 0x172334, 0.82));
     const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.0);
-    keyLight.position.set(3.8, 6.2, 4.0);
+    keyLight.position.set(3.2, 6.8, 4.8);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.9);
+    const rimLight = new THREE.DirectionalLight(0x56bfff, 1.35);
     rimLight.position.set(-4.0, 3.2, -3.5);
     scene.add(rimLight);
 
-    const orangeUnderLight = new THREE.PointLight(0xf97316, 0.8, 4.5);
+    const orangeUnderLight = new THREE.PointLight(0x7aa8d8, 0.62, 4.5);
     orangeUnderLight.position.set(0.5, 0.25, 1.2);
     scene.add(orangeUnderLight);
 
     // Podest rolkowy hamowni podwoziowej
     const floorMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.78, metalness: 0.22 });
     const platform = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.14, 2.5), floorMat);
-    platform.position.set(-0.1, -0.07, 0);
+    platform.position.set(-0.1, -0.12, 0);
     platform.receiveShadow = true;
     scene.add(platform);
 
@@ -141,336 +141,523 @@
     const chromeMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.94, roughness: 0.16 });
     const rubberMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.86, metalness: 0.05 });
 
-    // 1. KARTERY + TYLNE KOŁO + AMORTYZATOR
-    const crankBlock = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.44, 24), castAluMat);
-    crankBlock.rotation.x = Math.PI / 2;
-    crankBlock.position.set(0.32, 0.56, 0);
-    crankBlock.castShadow = true;
-    partGroups.crankcase.add(crankBlock);
+    // Geometria robocza poziomego zespołu napędowego 2T Minarelli / Piaggio
+    const metalAluMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: 0.75, roughness: 0.35 });
+    const machinedMat = new THREE.MeshStandardMaterial({ color: 0xd7dde2, metalness: 0.88, roughness: 0.22 });
+    const darkCastMat = new THREE.MeshStandardMaterial({ color: 0x303a46, metalness: 0.72, roughness: 0.42 });
+    const blackRubberMat = new THREE.MeshStandardMaterial({ color: 0x11151b, metalness: 0.02, roughness: 0.92 });
+    const steelBlueMat = new THREE.MeshStandardMaterial({ color: 0x687889, metalness: 0.9, roughness: 0.24 });
+    const boltMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.94, roughness: 0.18 });
+    const orangeMetalMat = new THREE.MeshStandardMaterial({ color: 0xea580c, metalness: 0.68, roughness: 0.29 });
+    const caseAccentMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.83, roughness: 0.3 });
+    const redBootMat = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.15, roughness: 0.56 });
+    const emissiveTargets = [];
 
-    // Długie ramię przekładni wahacza Minarelli / Piaggio
-    const transArm = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.34, 0.24), castAluMat);
-    transArm.position.set(-0.34, 0.54, 0.14);
-    transArm.castShadow = true;
-    partGroups.crankcase.add(transArm);
-
-    // Pompa wody LC z prawej strony + węże chłodnicze
-    const waterPump = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.10, 20), darkAluMat);
-    waterPump.rotation.x = Math.PI / 2;
-    waterPump.position.set(0.32, 0.56, -0.26);
-    partGroups.crankcase.add(waterPump);
-
-    // Tylny amortyzator ze sprężyną wyścigową
-    const shockGrp = new THREE.Group();
-    shockGrp.position.set(-0.78, 0.88, 0.16);
-    shockGrp.rotation.z = -0.24;
-    const shockRod = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.62, 12), chromeMat);
-    shockGrp.add(shockRod);
-    const shockSpring = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.068, 0.068, 0.42, 16),
-      new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.4, roughness: 0.3 })
-    );
-    shockGrp.add(shockSpring);
-    partGroups.crankcase.add(shockGrp);
-
-    // Tylne koło 13" z tarczą hamulcową
-    partGroups.wheel.position.set(-0.96, 0.52, -0.02);
-    const tire = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.13, 18, 36), rubberMat);
-    tire.castShadow = true;
-    partGroups.wheel.add(tire);
-    const rim = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.25, 0.25, 0.14, 24),
-      new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.75, roughness: 0.28 })
-    );
-    rim.rotation.x = Math.PI / 2;
-    partGroups.wheel.add(rim);
-    for (let s = 0; s < 5; s++) {
-      const spoke = new THREE.Mesh(
-        new THREE.BoxGeometry(0.045, 0.44, 0.15),
-        new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.65, roughness: 0.25 })
-      );
-      spoke.rotation.z = (s * Math.PI) / 5;
-      partGroups.wheel.add(spoke);
+    function addMesh(group, geometry, material, position, rotation) {
+      const mesh = new THREE.Mesh(geometry, material);
+      if (position) mesh.position.set(position.x || 0, position.y || 0, position.z || 0);
+      if (rotation) mesh.rotation.set(rotation.x || 0, rotation.y || 0, rotation.z || 0);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+      return mesh;
     }
-    const brakeDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.015, 24), chromeMat);
-    brakeDisc.rotation.x = Math.PI / 2;
-    brakeDisc.position.z = -0.11;
-    partGroups.wheel.add(brakeDisc);
 
-    // 2. WEWNĘTRZNY WAŁ KORBOWY + TŁOK (widoczne w trybie X-Ray!)
+    function addCylinderBetween(group, a, b, radius, material, radialSegments) {
+      const start = new THREE.Vector3(a.x, a.y, a.z);
+      const end = new THREE.Vector3(b.x, b.y, b.z);
+      const direction = new THREE.Vector3().subVectors(end, start);
+      const mesh = addMesh(group, new THREE.CylinderGeometry(radius, radius, direction.length(), radialSegments || 16), material);
+      mesh.position.copy(start).add(end).multiplyScalar(0.5);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+      return mesh;
+    }
+
+    function makeBoltRing(group, center, radius, count, z, boltRadius) {
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2;
+        const bolt = addMesh(group,
+          new THREE.CylinderGeometry(boltRadius || 0.018, boltRadius || 0.018, 0.025, 8),
+          boltMat,
+          { x: center.x + Math.cos(angle) * radius, y: center.y + Math.sin(angle) * radius, z });
+        bolt.rotation.x = Math.PI / 2;
+        const washer = addMesh(group, new THREE.TorusGeometry((boltRadius || 0.018) * 1.2, 0.004, 5, 12), steelBlueMat,
+          { x: bolt.position.x, y: bolt.position.y, z: z + 0.014 });
+        washer.rotation.x = Math.PI / 2;
+      }
+    }
+
+    function addTube(group, points, radius, material, tubularSegments) {
+      const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
+      const mesh = addMesh(group, new THREE.TubeGeometry(curve, tubularSegments || 40, radius, 10, false), material);
+      return { mesh, curve };
+    }
+
+    function addFinnedCylinder(group, radius, length, zPosition, material, finCount, finDepth) {
+      const barrel = addMesh(group, new THREE.CylinderGeometry(radius, radius * 0.96, length, 48, 1, false), material, { x: 0, y: 0, z: zPosition }, { x: Math.PI / 2 });
+      for (let i = 0; i < finCount; i++) {
+        const z = zPosition - length * 0.42 + (length * 0.84 * i) / Math.max(1, finCount - 1);
+        const fin = addMesh(group, new THREE.TorusGeometry(radius + 0.012, finDepth || 0.012, 6, 48), machinedMat, { x: 0, y: 0, z });
+        fin.rotation.x = Math.PI / 2;
+      }
+      return barrel;
+    }
+
+    function createRoundedCoverShape() {
+      const shape = new THREE.Shape();
+      shape.moveTo(-1.04, -0.12);
+      shape.bezierCurveTo(-0.88, -0.25, -0.42, -0.28, 0.02, -0.27);
+      shape.bezierCurveTo(0.43, -0.26, 0.69, -0.20, 0.83, -0.03);
+      shape.bezierCurveTo(0.98, 0.14, 0.95, 0.31, 0.77, 0.39);
+      shape.bezierCurveTo(0.50, 0.51, -0.18, 0.47, -0.62, 0.37);
+      shape.bezierCurveTo(-0.98, 0.28, -1.16, 0.08, -1.04, -0.12);
+      return shape;
+    }
+
+    // Rama hamowni, poprzeczne rolki i łoże osi
+    const dynoFrameMat = new THREE.MeshStandardMaterial({ color: 0x273342, metalness: 0.86, roughness: 0.34 });
+    const dynoRailMat = new THREE.MeshStandardMaterial({ color: 0x111923, metalness: 0.68, roughness: 0.48 });
+    const frameRailA = addMesh(scene, new THREE.BoxGeometry(3.55, 0.095, 0.13), dynoFrameMat, { x: -0.14, y: 0.04, z: 0.66 });
+    const frameRailB = frameRailA.clone();
+    frameRailB.position.z = -0.66;
+    scene.add(frameRailB);
+    for (let x = -1.55; x <= 1.25; x += 0.7) {
+      addMesh(scene, new THREE.BoxGeometry(0.12, 0.09, 1.35), dynoRailMat, { x, y: 0.035, z: 0 });
+    }
+    const rollerHousing = addMesh(scene, new THREE.BoxGeometry(1.05, 0.18, 1.22), dynoRailMat, { x: -1.02, y: 0.08, z: 0 });
+    rollerHousing.position.y = -0.015;
+    const dynoRollerMat = new THREE.MeshStandardMaterial({ color: 0x8192a5, metalness: 0.92, roughness: 0.2 });
+    const rollerAccentMat = new THREE.MeshStandardMaterial({ color: 0x2d3b4b, metalness: 0.88, roughness: 0.3 });
+    const dynoRoller1 = new THREE.Group();
+    const dynoRoller2 = new THREE.Group();
+    function buildRoller(group, x) {
+      group.position.set(x, 0.19, 0);
+      const drum = addMesh(group, new THREE.CylinderGeometry(0.16, 0.16, 1.12, 40), dynoRollerMat, null, { x: Math.PI / 2 });
+      drum.castShadow = true;
+      for (let i = 0; i < 9; i++) {
+        const ring = addMesh(group, new THREE.TorusGeometry(0.16, 0.008, 6, 40), rollerAccentMat, { x: 0, y: 0, z: -0.48 + i * 0.12 });
+        ring.rotation.x = Math.PI / 2;
+      }
+      const axle = addMesh(group, new THREE.CylinderGeometry(0.035, 0.035, 1.26, 16), boltMat, null, { x: Math.PI / 2 });
+      axle.position.z = 0;
+      scene.add(group);
+    }
+    buildRoller(dynoRoller1, -1.2);
+    buildRoller(dynoRoller2, -0.72);
+
+    // Główna bryła silnika jest niezależna od platformy i loadera GLB
+    const rootAssembly = new THREE.Group();
+    scene.add(rootAssembly);
+    const partGroups = {
+      crankcase: new THREE.Group(),
+      cylinder: new THREE.Group(),
+      crankshaft: new THREE.Group(),
+      exhaust: new THREE.Group(),
+      carburetor: new THREE.Group(),
+      cvt: new THREE.Group(),
+      plastics: new THREE.Group(),
+      wheel: new THREE.Group()
+    };
+    Object.values(partGroups).forEach((group) => rootAssembly.add(group));
+    const gltfAssembly = new THREE.Group();
+    gltfAssembly.name = 'OptionalGLTFModel';
+    gltfAssembly.visible = false;
+    rootAssembly.add(gltfAssembly);
+
+    const xrayMaterials = [];
+    function makeXRayCoverMaterial(hexColor, baseOpacity) {
+      const material = new THREE.MeshPhysicalMaterial({
+        color: hexColor,
+        roughness: 0.28,
+        metalness: 0.18,
+        clearcoat: 0.72,
+        transparent: true,
+        opacity: baseOpacity === undefined ? 1 : baseOpacity,
+        depthWrite: true
+      });
+      material.userData.solidOpacity = baseOpacity === undefined ? 1 : baseOpacity;
+      xrayMaterials.push(material);
+      return material;
+    }
+
+    const castAluMat = new THREE.MeshStandardMaterial({ color: 0xa2abb5, metalness: 0.75, roughness: 0.35 });
+    const darkAluMat = new THREE.MeshStandardMaterial({ color: 0x3b4653, metalness: 0.76, roughness: 0.39 });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe4e9ef, metalness: 0.93, roughness: 0.18 });
+    const rubberMat = new THREE.MeshStandardMaterial({ color: 0x11151b, roughness: 0.9, metalness: 0.03 });
+
+    // Karter dzielony z widocznym deklem sprzęgła i gniazdami łożysk
+    const crankcaseMain = addMesh(partGroups.crankcase, new THREE.ShapeGeometry(new THREE.Shape()), castAluMat);
+    partGroups.crankcase.remove(crankcaseMain);
+    const caseBody = addMesh(partGroups.crankcase, new THREE.CylinderGeometry(0.31, 0.34, 0.52, 48), castAluMat, { x: 0.02, y: 0.48, z: 0 }, { x: Math.PI / 2 });
+    caseBody.scale.set(1.45, 0.94, 1.0);
+    const caseRear = addMesh(partGroups.crankcase, new THREE.CylinderGeometry(0.28, 0.29, 0.5, 48), darkAluMat, { x: -0.88, y: 0.49, z: 0 }, { x: Math.PI / 2 });
+    caseRear.scale.set(1.1, 0.9, 1);
+    const caseBoss = addMesh(partGroups.crankcase, new THREE.CylinderGeometry(0.19, 0.21, 0.56, 36), castAluMat, { x: 0.17, y: 0.48, z: 0 }, { x: Math.PI / 2 });
+    const transArm = addMesh(partGroups.crankcase, new THREE.BoxGeometry(1.22, 0.2, 0.32), darkAluMat, { x: -0.43, y: 0.48, z: -0.03 });
+    transArm.rotation.z = -0.06;
+    const caseRibMat = new THREE.MeshStandardMaterial({ color: 0x7f8a96, metalness: 0.84, roughness: 0.3 });
+    for (let r = 0; r < 5; r++) {
+      addMesh(partGroups.crankcase, new THREE.BoxGeometry(0.18, 0.26, 0.075), caseRibMat, { x: -0.65 + r * 0.16, y: 0.49, z: 0.27 });
+    }
+    addMesh(partGroups.crankcase, new THREE.CylinderGeometry(0.115, 0.13, 0.13, 32), darkAluMat, { x: 0.22, y: 0.48, z: 0.31 }, { x: Math.PI / 2 });
+
+    // Uszczelki, dekiel i odlewane ucha montażowe
+    const gasketMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.8 });
+    const gasketShape = createRoundedCoverShape();
+    const gasket = addMesh(partGroups.crankcase, new THREE.ExtrudeGeometry(gasketShape, { depth: 0.035, bevelEnabled: false, curveSegments: 12 }), gasketMat, { x: -0.28, y: 0.5, z: 0.2 });
+    gasket.rotation.x = 0;
+    for (const [x, y] of [[-0.93,0.42],[-0.63,0.32],[-0.12,0.29],[0.45,0.34],[0.62,0.52],[-0.72,0.68],[0.05,0.72]]) {
+      addMesh(partGroups.crankcase, new THREE.CylinderGeometry(0.075,0.075,0.13,18), castAluMat, { x, y, z: 0.18 }, { x: Math.PI/2 });
+    }
+
+    // Tylne koło z szeroką oponą, felgą 5-ramienną i wentylowaną tarczą
+    const wheelAxis = new THREE.Group();
+    wheelAxis.position.set(-1.18, 0.62, -0.02);
+    partGroups.wheel.add(wheelAxis);
+    const tire = addMesh(wheelAxis, new THREE.TorusGeometry(0.4, 0.125, 22, 64), rubberMat);
+    tire.castShadow = true;
+    const tireInner = addMesh(wheelAxis, new THREE.TorusGeometry(0.285, 0.025, 10, 48), blackRubberMat, { z: 0.018 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.86, roughness: 0.24 });
+    const rim = addMesh(wheelAxis, new THREE.CylinderGeometry(0.275, 0.275, 0.19, 48), rimMat, null, { x: Math.PI / 2 });
+    for (let spokeIndex = 0; spokeIndex < 5; spokeIndex++) {
+      const angle = (spokeIndex / 5) * Math.PI * 2;
+      const spoke = addMesh(wheelAxis, new THREE.BoxGeometry(0.052, 0.35, 0.09), orangeMetalMat, { x: Math.cos(angle) * 0.14, y: Math.sin(angle) * 0.14, z: 0.015 });
+      spoke.rotation.z = angle + 0.42;
+      const spokeInset = addMesh(wheelAxis, new THREE.BoxGeometry(0.026, 0.29, 0.045), machinedMat, { x: Math.cos(angle) * 0.14, y: Math.sin(angle) * 0.14, z: 0.066 });
+      spokeInset.rotation.z = angle + 0.42;
+    }
+    const hub = addMesh(wheelAxis, new THREE.CylinderGeometry(0.09, 0.09, 0.24, 32), machinedMat, null, { x: Math.PI / 2 });
+    const brakeDisc = addMesh(wheelAxis, new THREE.CylinderGeometry(0.205, 0.205, 0.026, 48), chromeMat, { z: -0.15 }, { x: Math.PI / 2 });
+    const discOuter = addMesh(wheelAxis, new THREE.TorusGeometry(0.187, 0.012, 8, 48), machinedMat, { z: -0.168 });
+    discOuter.rotation.x = Math.PI / 2;
+    for (let hole = 0; hole < 24; hole++) {
+      const angle = hole * Math.PI * 2 / 24;
+      const vent = addMesh(wheelAxis, new THREE.CylinderGeometry(0.009,0.009,0.03,8), darkCastMat,
+        { x: Math.cos(angle) * 0.16, y: Math.sin(angle) * 0.16, z: -0.171 }, { x: Math.PI/2 });
+      vent.rotation.z = angle;
+    }
+    const caliper = addMesh(wheelAxis, new THREE.BoxGeometry(0.13, 0.18, 0.10), orangeMetalMat, { x: 0.15, y: 0.15, z: -0.2 });
+    caliper.rotation.z = -0.35;
+
+    // Wał korbowy, przeciwciężary, sworzeń i tłok w osi cylindra
     const crankSpinGroup = new THREE.Group();
-    crankSpinGroup.position.set(0.32, 0.56, 0);
-    const crankWebMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.18 });
-    const crankInsertMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.2 });
-    const webL = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.06, 24), crankWebMat);
-    webL.rotation.x = Math.PI / 2;
-    webL.position.z = 0.07;
-    crankSpinGroup.add(webL);
-    const webR = webL.clone();
-    webR.position.z = -0.07;
-    crankSpinGroup.add(webR);
-    const hpcPlug = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.16, 14), crankInsertMat);
-    hpcPlug.rotation.x = Math.PI / 2;
-    hpcPlug.position.set(0.08, 0.05, 0);
-    crankSpinGroup.add(hpcPlug);
-    const crankShaftPin = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.56, 16), chromeMat);
-    crankShaftPin.rotation.x = Math.PI / 2;
-    crankShaftPin.position.z = 0.12;
-    crankSpinGroup.add(crankShaftPin);
+    crankSpinGroup.position.set(0.1, 0.48, 0);
     partGroups.crankshaft.add(crankSpinGroup);
+    const crankWebMat = new THREE.MeshStandardMaterial({ color: 0x9ba7b3, metalness: 0.93, roughness: 0.2 });
+    const crankInsertMat = new THREE.MeshStandardMaterial({ color: 0x38485a, metalness: 0.78, roughness: 0.28 });
+    for (const z of [-0.12, 0.12]) {
+      const web = addMesh(crankSpinGroup, new THREE.CylinderGeometry(0.19,0.19,0.045,40), crankWebMat, { z }, { x: Math.PI/2 });
+      web.scale.y = 1.05;
+      addMesh(crankSpinGroup, new THREE.TorusGeometry(0.13,0.025,8,40), machinedMat, { z: z + (z > 0 ? 0.03 : -0.03) });
+    }
+    addMesh(crankSpinGroup, new THREE.CylinderGeometry(0.04,0.04,0.36,20), chromeMat, null, { x: Math.PI/2 });
+    addMesh(crankSpinGroup, new THREE.CylinderGeometry(0.065,0.065,0.16,20), crankInsertMat, { x: 0.1, y: 0.08, z: 0 });
+    const conrod = addMesh(crankSpinGroup, new THREE.BoxGeometry(0.06,0.38,0.055), chromeMat, { x: 0.17, y: 0.16 });
+    conrod.rotation.z = -0.48;
+    const pistonMesh = addMesh(partGroups.crankshaft, new THREE.CylinderGeometry(0.105,0.105,0.17,28), machinedMat, { x: 0.53, y: 0.72, z: 0 }, { z: Math.PI/2 });
 
-    const pistonMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.15, 20), chromeMat);
-    pistonMesh.rotation.z = -Math.PI / 2 + 0.18;
-    pistonMesh.position.set(0.62, 0.62, 0);
-    partGroups.crankshaft.add(pistonMesh);
-
-    // 3. WEWNĘTRZNY NAPĘD CVT (Wariator + Pasek Kevlar + Sprzęgło i Dzwon — widoczne pod pokrywą X-Ray!)
+    // Wariator i sprzęgło z wentylacją, sprzęgło ma własny obiekt obrotu
     const frontVariator = new THREE.Group();
-    frontVariator.position.set(0.32, 0.56, 0.31);
-    const varSheave = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.07, 24), castAluMat);
-    varSheave.rotation.x = Math.PI / 2;
-    frontVariator.add(varSheave);
-    const varFins = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.165, 0.02, 16), chromeMat);
-    varFins.rotation.x = Math.PI / 2;
-    varFins.position.z = 0.04;
-    frontVariator.add(varFins);
+    frontVariator.position.set(0.12, 0.49, 0.33);
     partGroups.cvt.add(frontVariator);
+    addMesh(frontVariator, new THREE.CylinderGeometry(0.19,0.19,0.085,40), machinedMat, null, { x: Math.PI/2 });
+    const variatorFace = addMesh(frontVariator, new THREE.CylinderGeometry(0.2,0.2,0.028,40), castAluMat, { z: 0.058 }, { x: Math.PI/2 });
+    const variatorHub = addMesh(frontVariator, new THREE.CylinderGeometry(0.065,0.065,0.11,24), boltMat, { z: 0.08 }, { x: Math.PI/2 });
+    for (let fin = 0; fin < 12; fin++) {
+      const angle = fin * Math.PI * 2 / 12;
+      const blade = addMesh(frontVariator, new THREE.BoxGeometry(0.025,0.13,0.024), steelBlueMat, { x: Math.cos(angle)*0.115, y: Math.sin(angle)*0.115, z: 0.079 });
+      blade.rotation.z = angle + 0.55;
+    }
 
     const rearClutch = new THREE.Group();
-    rearClutch.position.set(-0.88, 0.53, 0.31);
-    const torquePulley = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.19, 0.19, 0.05, 24),
-      new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.6, roughness: 0.3 })
-    );
-    torquePulley.rotation.x = Math.PI / 2;
-    torquePulley.position.z = -0.03;
-    rearClutch.add(torquePulley);
-    const clutchBellMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.88, roughness: 0.24 });
-    const clutchBell = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.075, 24), clutchBellMat);
-    clutchBell.rotation.x = Math.PI / 2;
-    clutchBell.position.z = 0.035;
-    rearClutch.add(clutchBell);
+    rearClutch.position.set(-0.92, 0.51, 0.33);
     partGroups.cvt.add(rearClutch);
-
-    // Pasek napędowy CVT (cały + postrzępiony w razie zerwania!)
+    const torquePulley = addMesh(rearClutch, new THREE.CylinderGeometry(0.19,0.19,0.075,40), castAluMat, { z: -0.025 }, { x: Math.PI/2 });
+    const clutchBellMat = new THREE.MeshStandardMaterial({ color: 0x718096, metalness: 0.9, roughness: 0.23 });
+    const clutchBell = addMesh(rearClutch, new THREE.CylinderGeometry(0.17,0.17,0.09,48), clutchBellMat, { z: 0.055 }, { x: Math.PI/2 });
+    for (let hole = 0; hole < 18; hole++) {
+      const angle = hole * Math.PI * 2 / 18;
+      const vent = addMesh(rearClutch, new THREE.CylinderGeometry(0.011,0.011,0.096,8), darkCastMat,
+        { x: Math.cos(angle)*0.13, y: Math.sin(angle)*0.13, z: 0.105 }, { x: Math.PI/2 });
+      vent.rotation.z = angle;
+    }
+    const clutchBellOuter = addMesh(rearClutch, new THREE.TorusGeometry(0.158,0.008,6,48), machinedMat, { z: 0.105 });
+    clutchBellOuter.rotation.x = Math.PI/2;
     const beltCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.32, 0.70, 0.30),
-      new THREE.Vector3(-0.28, 0.72, 0.30),
-      new THREE.Vector3(-0.88, 0.70, 0.30),
-      new THREE.Vector3(-1.05, 0.53, 0.30),
-      new THREE.Vector3(-0.88, 0.36, 0.30),
-      new THREE.Vector3(-0.28, 0.40, 0.30),
-      new THREE.Vector3(0.32, 0.42, 0.30),
-      new THREE.Vector3(0.47, 0.56, 0.30)
+      new THREE.Vector3(0.12,0.69,0.38), new THREE.Vector3(-0.35,0.70,0.38),
+      new THREE.Vector3(-0.91,0.69,0.38), new THREE.Vector3(-1.11,0.51,0.38),
+      new THREE.Vector3(-0.91,0.33,0.38), new THREE.Vector3(-0.32,0.34,0.38),
+      new THREE.Vector3(0.12,0.35,0.38)
     ], true);
-    const intactBeltMesh = new THREE.Mesh(
-      new THREE.TubeGeometry(beltCurve, 44, 0.024, 8, true),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 })
-    );
-    partGroups.cvt.add(intactBeltMesh);
-
+    const intactBeltMesh = addMesh(partGroups.cvt, new THREE.TubeGeometry(beltCurve, 64, 0.032, 10, true),
+      new THREE.MeshStandardMaterial({ color: 0x15191f, roughness: 0.84, metalness: 0.02 }));
     const snappedBeltGroup = new THREE.Group();
-    for (let k = 0; k < 5; k++) {
-      const shred = new THREE.Mesh(
-        new THREE.BoxGeometry(0.28, 0.025, 0.03),
-        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 })
-      );
-      shred.position.set(-0.25 + (k - 2) * 0.18, 0.46 + (k % 2) * 0.16, 0.32);
-      shred.rotation.z = (k - 2) * 0.42;
-      snappedBeltGroup.add(shred);
+    for (let k = 0; k < 8; k++) {
+      const strip = addMesh(snappedBeltGroup, new THREE.BoxGeometry(0.32,0.025,0.035),
+        new THREE.MeshStandardMaterial({ color: 0x171b22, roughness: 0.9 }),
+        { x: -0.25 + (k - 3.5) * 0.16, y: 0.46 + (k % 2) * 0.13, z: 0.39 });
+      strip.rotation.z = (k - 3.5) * 0.31;
     }
     snappedBeltGroup.visible = false;
     partGroups.cvt.add(snappedBeltGroup);
 
-    // 4. POKRYWA PRZEKŁADNI CVT + PLASTIKI NADWOZIA SKUTERA (Prześwietlane przyciskiem X-RAY!)
-    const cvtCoverMat = makeXRayCoverMaterial(0x1e293b, 1.0);
-    const cvtOuterCover = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.42, 0.11), cvtCoverMat);
-    cvtOuterCover.position.set(-0.28, 0.54, 0.39);
-    cvtOuterCover.castShadow = true;
-    partGroups.plastics.add(cvtOuterCover);
-
-    const kickStarter = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.05), chromeMat);
-    kickStarter.position.set(-0.08, 0.62, 0.47);
-    kickStarter.rotation.z = 0.22;
-    partGroups.plastics.add(kickStarter);
-
-    // Sportowe owiewki boczne nad silnikiem (styl Aerox / Runner — zdejmowane przez X-Ray!)
-    const fairingMat = makeXRayCoverMaterial(0x111827, 0.96);
-    const fairingAccentMat = makeXRayCoverMaterial(0xea580c, 0.96);
-
-    const sideFairingL = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.38, 0.06), fairingMat);
-    sideFairingL.position.set(-0.32, 1.06, 0.44);
-    sideFairingL.rotation.z = 0.16;
-    partGroups.plastics.add(sideFairingL);
-
-    const sideFairingR = sideFairingL.clone();
-    sideFairingR.position.z = -0.44;
-    partGroups.plastics.add(sideFairingR);
-
-    const tailRoof = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.08, 0.92), fairingAccentMat);
-    tailRoof.position.set(-0.36, 1.24, 0.0);
-    tailRoof.rotation.z = 0.16;
-    partGroups.plastics.add(tailRoof);
-
-    const underSeatTunnel = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.55, 0.78), fairingMat);
-    underSeatTunnel.position.set(0.45, 1.02, 0.0);
-    partGroups.plastics.add(underSeatTunnel);
-
-    // 5. DYNAMICZNIE PRZEBUDOWYWANE PODZESPOŁY TUNINGOWE (Cylinder, Gaźnik, Wydech)
-    const cylBodyMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.78, roughness: 0.34 });
-    const cylHeadMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.24 });
-
-    const cylGroupInner = new THREE.Group();
-    cylGroupInner.position.set(0.62, 0.62, 0);
-    cylGroupInner.rotation.z = -Math.PI / 2 + 0.18;
-    const cylBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.19, 0.30, 24), cylBodyMat);
-    cylBarrel.castShadow = true;
-    cylGroupInner.add(cylBarrel);
-
-    const cylHead = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.21, 0.11, 24), cylHeadMat);
-    cylHead.position.y = 0.205;
-    cylHead.castShadow = true;
-    cylGroupInner.add(cylHead);
-
-    // Świeca + czerwona fajka WN
-    const sparkPlug = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.032, 0.032, 0.14, 14),
-      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.15 })
-    );
-    sparkPlug.position.y = 0.31;
-    cylGroupInner.add(sparkPlug);
-    const plugBoot = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.048, 0.048, 0.12, 14),
-      new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.5 })
-    );
-    plugBoot.position.y = 0.36;
-    cylGroupInner.add(plugBoot);
-    partGroups.cylinder.add(cylGroupInner);
-
-    // Gaźnik + Filtr powietrza
-    const carbBodyMesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.20), castAluMat);
-    carbBodyMesh.position.set(0.26, 0.86, 0.0);
-    carbBodyMesh.castShadow = true;
-    partGroups.carburetor.add(carbBodyMesh);
-
-    const stockAirboxMesh = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.30, 0.22), rubberMat);
-    stockAirboxMesh.position.set(-0.22, 0.82, 0.26);
-    partGroups.carburetor.add(stockAirboxMesh);
-
-    const racingPodFilterMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.11, 0.14, 0.28, 20),
-      new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.72 })
-    );
-    racingPodFilterMesh.rotation.z = Math.PI / 2 - 0.3;
-    racingPodFilterMesh.position.set(0.02, 0.92, 0.08);
-    racingPodFilterMesh.visible = false;
-    partGroups.carburetor.add(racingPodFilterMesh);
-
-    // 3 warianty wydechu 3D: Box OEM vs Sport Expansion Chamber vs High-End Race Screamer
-    const boxExhaustGrp = new THREE.Group();
-    const boxHeaderCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.68, 0.46, -0.02),
-      new THREE.Vector3(0.55, 0.22, -0.18),
-      new THREE.Vector3(0.05, 0.24, -0.34),
-      new THREE.Vector3(-0.48, 0.42, -0.36)
-    ]);
-    boxExhaustGrp.add(new THREE.Mesh(new THREE.TubeGeometry(boxHeaderCurve, 24, 0.036, 12, false), darkAluMat));
-    const boxCan = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.30, 0.18), rubberMat);
-    boxCan.position.set(-0.78, 0.50, -0.36);
-    boxCan.rotation.z = -0.18;
-    boxCan.castShadow = true;
-    boxExhaustGrp.add(boxCan);
-    partGroups.exhaust.add(boxExhaustGrp);
-
-    function buildExpansionChamberGroup(isHyperRace) {
-      const grp = new THREE.Group();
-      const steelPipeMat = new THREE.MeshStandardMaterial({
-        color: isHyperRace ? 0xd97706 : 0xcbd5e1,
-        metalness: 0.88,
-        roughness: 0.24
-      });
-      // Kolektor i dyfuzor stożkowy
-      const pipeCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0.68, 0.46, -0.02),
-        new THREE.Vector3(0.62, 0.20, -0.18),
-        new THREE.Vector3(0.18, 0.19, -0.36),
-        new THREE.Vector3(-0.45, 0.34, -0.40),
-        new THREE.Vector3(-0.98, 0.62, -0.38)
-      ]);
-      grp.add(new THREE.Mesh(new THREE.TubeGeometry(pipeCurve, 32, isHyperRace ? 0.055 : 0.045, 14, false), steelPipeMat));
-
-      // Gruszka rezonansowa (belly + przeciwstożek)
-      const belly = new THREE.Mesh(
-        new THREE.CylinderGeometry(isHyperRace ? 0.165 : 0.135, 0.065, 0.58, 22),
-        steelPipeMat
-      );
-      belly.rotation.z = Math.PI / 2 + 0.28;
-      belly.position.set(-0.34, 0.30, -0.39);
-      belly.castShadow = true;
-      grp.add(belly);
-
-      const baffleCone = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.042, isHyperRace ? 0.165 : 0.135, 0.44, 22),
-        steelPipeMat
-      );
-      baffleCone.rotation.z = Math.PI / 2 + 0.36;
-      baffleCone.position.set(-0.80, 0.48, -0.39);
-      baffleCone.castShadow = true;
-      grp.add(baffleCone);
-
-      // Końcówka tłumiąca (Kevlar / Carbon / Alu) zawinięta do przodu jak w Yasuni R / C16 / Roost
-      const silencerMat = new THREE.MeshStandardMaterial({
-        color: isHyperRace ? 0x1e293b : 0xfbbf24,
-        metalness: 0.55,
-        roughness: 0.32
-      });
-      const silencer = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.48, 20), silencerMat);
-      silencer.rotation.z = Math.PI / 2 - 0.24;
-      silencer.position.set(-0.74, 0.74, -0.38);
-      silencer.castShadow = true;
-      grp.add(silencer);
-
-      return grp;
+    // Pokrywa CVT w kształcie łezki — osobny materiał z płynnym przejściem X-Ray
+    const cvtCoverMat = makeXRayCoverMaterial(0x263344, 0.98);
+    const cvtCoverShape = createRoundedCoverShape();
+    const cvtOuterCover = addMesh(partGroups.plastics,
+      new THREE.ExtrudeGeometry(cvtCoverShape, { depth: 0.095, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.045, bevelThickness: 0.035, curveSegments: 16 }),
+      cvtCoverMat, { x: -0.28, y: 0.5, z: 0.42 });
+    cvtOuterCover.rotation.x = 0;
+    const coverRibs = new THREE.Group();
+    partGroups.plastics.add(coverRibs);
+    for (let rib = 0; rib < 6; rib++) {
+      addMesh(coverRibs, new THREE.BoxGeometry(0.08,0.31,0.035),
+        new THREE.MeshStandardMaterial({ color: 0x465466, metalness: 0.74, roughness: 0.34 }),
+        { x: -0.78 + rib * 0.24, y: 0.51, z: 0.54 });
     }
+    for (const [x, y] of [[-1.17,0.48],[-0.92,0.29],[-0.52,0.25],[-0.06,0.25],[0.38,0.32],[0.62,0.52],[0.34,0.72],[-0.25,0.75],[-0.83,0.69]]) {
+      const bolt = addMesh(partGroups.plastics, new THREE.CylinderGeometry(0.018,0.018,0.04,10), boltMat, { x, y, z: 0.56 }, { x: Math.PI/2 });
+      addMesh(partGroups.plastics, new THREE.TorusGeometry(0.022,0.004,5,12), steelBlueMat, { x, y, z: 0.582 }).rotation.x = Math.PI/2;
+    }
+    const kickStarter = new THREE.Group();
+    kickStarter.position.set(-0.02,0.67,0.55);
+    kickStarter.rotation.z = 0.35;
+    partGroups.plastics.add(kickStarter);
+    addMesh(kickStarter, new THREE.CylinderGeometry(0.025,0.025,0.34,12), chromeMat, { y: 0.14 }, { z: -0.24 });
+    addMesh(kickStarter, new THREE.BoxGeometry(0.17,0.055,0.075), blackRubberMat, { x: -0.075, y: 0.31 });
 
+    // Cylinder poziomo ku przodowi: żeliwo / aluminium, płaszcz LC, kanały i głowica
+    const cylBodyMat = new THREE.MeshStandardMaterial({ color: 0x38414d, metalness: 0.76, roughness: 0.34 });
+    const cylHeadMat = new THREE.MeshStandardMaterial({ color: 0xaab4be, metalness: 0.86, roughness: 0.24 });
+    const waterJacketMat = new THREE.MeshStandardMaterial({ color: 0x9aaebd, metalness: 0.76, roughness: 0.26 });
+    const cylGroupInner = new THREE.Group();
+    cylGroupInner.position.set(0.38,0.66,0);
+    cylGroupInner.rotation.z = Math.PI / 2;
+    partGroups.cylinder.add(cylGroupInner);
+    addMesh(cylGroupInner, new THREE.CylinderGeometry(0.2,0.205,0.43,48), cylBodyMat, null, { x: Math.PI/2 });
+    addFinnedCylinder(cylGroupInner,0.238,0.28,0.25,cylHeadMat,11,0.012);
+    const lcJacket = addMesh(cylGroupInner, new THREE.CylinderGeometry(0.225,0.225,0.18,40), waterJacketMat, { z: 0.31 }, { x: Math.PI/2 });
+    lcJacket.visible = false;
+    const headFlange = addMesh(cylGroupInner, new THREE.CylinderGeometry(0.255,0.25,0.08,48), machinedMat, { z: 0.43 }, { x: Math.PI/2 });
+    const headFace = addMesh(cylGroupInner, new THREE.CylinderGeometry(0.24,0.24,0.115,48), cylHeadMat, { z: 0.5 }, { x: Math.PI/2 });
+    for (const [x,y] of [[-0.18,-0.18],[0.18,-0.18],[-0.18,0.18],[0.18,0.18]]) {
+      addMesh(cylGroupInner, new THREE.CylinderGeometry(0.023,0.023,0.57,12), boltMat, { x,y,z: 0.22 }, { x: Math.PI/2 });
+    }
+    const plugCeramicMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.18, metalness: 0.04 });
+    const sparkPlug = addMesh(cylGroupInner, new THREE.CylinderGeometry(0.035,0.035,0.16,16), plugCeramicMat, { x: 0, y: 0.05, z: 0.62 });
+    sparkPlug.rotation.x = Math.PI / 2;
+    const plugBoot = addMesh(cylGroupInner, new THREE.CylinderGeometry(0.046,0.05,0.13,16), redBootMat, { x: 0, y:0.05, z:0.74 });
+    plugBoot.rotation.x = Math.PI / 2;
+    const plugLeadMat = new THREE.MeshStandardMaterial({ color: 0x141820, roughness: 0.7 });
+    addTube(cylGroupInner, [[0,0.05,0.8],[0.1,0.12,0.9],[0.27,0.18,0.94],[0.42,0.15,0.96]], 0.018, plugLeadMat, 20);
+    const portGlowMat = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, metalness: 0.82, roughness: 0.26, emissive: 0x64748b, emissiveIntensity: 0 });
+    const portGlowGroup = new THREE.Group();
+    partGroups.cylinder.add(portGlowGroup);
+    addMesh(portGlowGroup, new THREE.CylinderGeometry(0.12,0.13,0.11,32), portGlowMat, { x:0.11, y:0.48, z:0.19 }, { x:Math.PI/2 });
+    portGlowGroup.visible = false;
+
+    // Gaźnik, króciec ssący, airbox i filtry sportowe
+    const carbBodyMesh = addMesh(partGroups.carburetor, new THREE.CylinderGeometry(0.105,0.11,0.24,32), machinedMat, { x:0.18, y:0.92, z:0.03 });
+    carbBodyMesh.rotation.z = Math.PI/2;
+    const carbTop = addMesh(partGroups.carburetor, new THREE.CylinderGeometry(0.065,0.065,0.13,24), darkAluMat, { x:0.18,y:1.08,z:0.03 });
+    const carbBowl = addMesh(partGroups.carburetor, new THREE.SphereGeometry(0.11,24,16), castAluMat, { x:0.18,y:0.8,z:0.03 });
+    carbBowl.scale.y = 0.62;
+    const carbBowlBolt = addMesh(partGroups.carburetor, new THREE.CylinderGeometry(0.024,0.024,0.035,8), boltMat, { x:0.18,y:0.74,z:0.03 });
+    const throttleCableMat = new THREE.MeshStandardMaterial({ color: 0x0b0d12, roughness: 0.78 });
+    addTube(partGroups.carburetor, [[0.18,1.14,0.03],[0.19,1.27,0.02],[0.27,1.31,-0.03],[0.42,1.28,-0.06]], 0.013, throttleCableMat, 20);
+    const intakeRubberMat = new THREE.MeshStandardMaterial({ color: 0x15191f, roughness: 0.92 });
+    addTube(partGroups.carburetor, [[0.12,0.76,0],[0.13,0.88,0.02],[0.18,0.94,0.03]], 0.07, intakeRubberMat, 18);
+    const stockAirboxMesh = addMesh(partGroups.carburetor, new THREE.SphereGeometry(0.23,28,20), rubberMat, { x:-0.24,y:0.93,z:0.14 });
+    stockAirboxMesh.scale.set(1.42,0.82,0.92);
+    const filterMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.18, roughness: 0.82 });
+    const racingPodFilterMesh = addMesh(partGroups.carburetor, new THREE.CylinderGeometry(0.115,0.15,0.25,24), filterMat, { x:-0.06,y:1.05,z:0.1 });
+    racingPodFilterMesh.rotation.z = Math.PI/2 - 0.28;
+    racingPodFilterMesh.visible = false;
+    const filterCage = addMesh(partGroups.carburetor, new THREE.TorusGeometry(0.13,0.012,6,28), machinedMat, { x:-0.06,y:1.05,z:0.1 });
+    filterCage.rotation.x = Math.PI/2;
+    filterCage.visible = false;
+
+    // Kolektor i segmentowy dyfuzor spawany; stinger i tłumik są osobnymi elementami
+    const boxExhaustGrp = new THREE.Group();
+    partGroups.exhaust.add(boxExhaustGrp);
+    const exhaustSteelMat = new THREE.MeshStandardMaterial({ color: 0x343b43, metalness: 0.84, roughness: 0.38 });
+    const boxHeader = addTube(boxExhaustGrp, [[0.55,0.53,-0.18],[0.46,0.36,-0.28],[0.2,0.28,-0.38],[-0.2,0.3,-0.4]], 0.042, exhaustSteelMat, 28);
+    const boxCan = addMesh(boxExhaustGrp, new THREE.BoxGeometry(0.68,0.27,0.2), blackRubberMat, { x:-0.56,y:0.43,z:-0.42 });
+    boxCan.rotation.z = -0.12;
+    const stockTail = addTube(boxExhaustGrp, [[-0.9,0.43,-0.42],[-1.12,0.49,-0.41],[-1.2,0.58,-0.4]], 0.035, exhaustSteelMat, 18);
+
+    const expansionSteelMat = new THREE.MeshStandardMaterial({ color:0xb8a17d, metalness:0.91, roughness:0.24 });
+    const silencerProfile = [
+      new THREE.Vector2(0,0), new THREE.Vector2(0.052,0), new THREE.Vector2(0.07,0.035),
+      new THREE.Vector2(0.082,0.11), new THREE.Vector2(0.082,0.37), new THREE.Vector2(0.068,0.44),
+      new THREE.Vector2(0.05,0.47), new THREE.Vector2(0,0.47)
+    ];
+    const silencerCanGeometry = new THREE.LatheGeometry(silencerProfile, 32);
+    const heatTintMat = new THREE.MeshStandardMaterial({ color:0x9a6b45, metalness:0.94, roughness:0.22 });
+    const weldMat = new THREE.MeshStandardMaterial({ color:0x66717c, metalness:0.9, roughness:0.2 });
+    const silencerCarbonMat = new THREE.MeshStandardMaterial({ color:0x1f2937, metalness:0.36, roughness:0.34 });
+    function buildExpansionChamberGroup(raceLevel) {
+      const group = new THREE.Group();
+      const p = [[0.55,0.53,-0.18],[0.38,0.22,-0.34],[-0.06,0.16,-0.43],[-0.55,0.24,-0.45],[-0.92,0.5,-0.42],[-1.08,0.73,-0.38]];
+      const curve = new THREE.CatmullRomCurve3(p.map((v) => new THREE.Vector3(v[0],v[1],v[2])));
+      const radii = raceLevel ? [0.045,0.11,0.18,0.2,0.115,0.038] : [0.04,0.095,0.15,0.165,0.10,0.036];
+      const rings = 34;
+      const points = curve.getPoints(rings);
+      for (let i = 0; i < rings; i++) {
+        const t = i / rings;
+        const radiusIndex = t * (radii.length - 1);
+        const base = Math.floor(radiusIndex);
+        const blend = radiusIndex - base;
+        const radius = THREE.MathUtils.lerp(radii[Math.min(base,radii.length-1)], radii[Math.min(base+1,radii.length-1)], blend);
+        const tangent = curve.getTangent(t).normalize();
+        const segmentLength = points[i].distanceTo(points[i+1]);
+        const segment = addMesh(group,
+          new THREE.CylinderGeometry(radius + 0.005, radius, segmentLength + 0.008, 24, 1, false),
+          expansionSteelMat);
+        segment.position.copy(points[i]).add(points[i+1]).multiplyScalar(0.5);
+        segment.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), tangent);
+        const weld = addMesh(group, new THREE.TorusGeometry(radius,0.005,5,24), weldMat, points[i].toArray ? null : null);
+        weld.position.copy(points[i]);
+        weld.quaternion.copy(segment.quaternion);
+      }
+      const stingerCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-1.03,0.61,-0.38),new THREE.Vector3(-1.08,0.79,-0.34),new THREE.Vector3(-1.1,0.91,-0.31)
+      ]);
+      addMesh(group,new THREE.TubeGeometry(stingerCurve,20,raceLevel?0.035:0.029,12,false),expansionSteelMat);
+      const silencer = addMesh(group,silencerCanGeometry,silencerCarbonMat,{ x:-1.12,y:0.74,z:-0.31 },{ z:-Math.PI / 2 - 0.28 });
+      const cap = addMesh(group,new THREE.CylinderGeometry(0.054,0.054,0.035,24),machinedMat,{ x:-1.2,y:1.18,z:-0.31 },{ z:-0.28 });
+      return group;
+    }
     const sportChamberGrp = buildExpansionChamberGroup(false);
     sportChamberGrp.visible = false;
     partGroups.exhaust.add(sportChamberGrp);
-
     const raceChamberGrp = buildExpansionChamberGroup(true);
     raceChamberGrp.visible = false;
     partGroups.exhaust.add(raceChamberGrp);
 
-    // Pula dymu 3D po awarii
-    const smokePuffs = [];
-    const smokeGeo = new THREE.SphereGeometry(0.09, 10, 10);
-    for (let i = 0; i < 24; i++) {
-      const smMat = new THREE.MeshBasicMaterial({ color: 0x475569, transparent: true, opacity: 0, depthWrite: false });
-      const m = new THREE.Mesh(smokeGeo, smMat);
-      m.visible = false;
-      scene.add(m);
-      smokePuffs.push({ mesh: m, mat: smMat, life: 0, maxLife: 1, vx: 0, vy: 0, vz: 0 });
+    // Drobne śruby karteru, opaski przewodów, wspornik i amortyzator tylnego zawieszenia
+    const shockGroup = new THREE.Group();
+    shockGroup.position.set(-0.88,0.91,0.22);
+    shockGroup.rotation.z = -0.28;
+    partGroups.crankcase.add(shockGroup);
+    addCylinderBetween(shockGroup,{x:0,y:-0.31,z:0},{x:0,y:0.31,z:0},0.024,chromeMat,12);
+    const springMat = new THREE.MeshStandardMaterial({ color:0xd946ef, metalness:0.62, roughness:0.32 });
+    const spring = addMesh(shockGroup,new THREE.CylinderGeometry(0.067,0.067,0.42,16),springMat);
+    for (let i=0;i<8;i++){
+      const ring=addMesh(shockGroup,new THREE.TorusGeometry(0.069,0.009,5,24),springMat,{y:-0.18+i*0.052});
     }
+    const pumpBody = addMesh(partGroups.crankcase,new THREE.CylinderGeometry(0.12,0.14,0.12,28),darkAluMat,{x:0.32,y:0.47,z:-0.31},{x:Math.PI/2});
+    const pumpPulley = addMesh(partGroups.crankcase,new THREE.CylinderGeometry(0.06,0.06,0.09,20),machinedMat,{x:0.32,y:0.47,z:-0.39},{x:Math.PI/2});
+    const coolantHoseMat = new THREE.MeshStandardMaterial({color:0x273b4d,roughness:0.72});
+    addTube(partGroups.crankcase,[[0.32,0.56,-0.32],[0.38,0.72,-0.37],[0.45,0.84,-0.4],[0.55,0.88,-0.4]],0.035,coolantHoseMat,24);
+    addTube(partGroups.crankcase,[[0.32,0.38,-0.32],[0.42,0.27,-0.37],[0.62,0.24,-0.4]],0.035,coolantHoseMat,24);
 
-    // Opcjonalny loader GLTF (.glb z /garage3d/models/manifest.json)
+    // Wnętrza kanałów świeżo frezowanych widoczne w X-Ray po obróbce
+    const portingMaterial = new THREE.MeshStandardMaterial({ color:0xd5dce2, metalness:0.9, roughness:0.2, emissive:0x334155, emissiveIntensity:0 });
+    const portingGroup = new THREE.Group();
+    partGroups.crankcase.add(portingGroup);
+    for (let port = 0; port < 3; port++) {
+      const channel = addMesh(portingGroup,new THREE.CylinderGeometry(0.05,0.065,0.18,24),portingMaterial,
+        {x:0.25+port*0.09,y:0.54+port*0.035,z:0.22},{x:Math.PI/2});
+      channel.rotation.z = (port-1)*0.2;
+    }
+    portingGroup.visible = false;
+
+    const snappedBeltMat = new THREE.MeshStandardMaterial({ color:0x11151b, roughness:0.92 });
+
+    // Zdejmowane panele boczne oraz osłona górna kontrolowane przez X-Ray
+    const fairingMat = makeXRayCoverMaterial(0x151d29, 0.96);
+    const fairingAccentMat = makeXRayCoverMaterial(0xb94a16, 0.94);
+    const sideFairingShape = createRoundedCoverShape();
+    const sideFairingNear = addMesh(partGroups.plastics,
+      new THREE.ExtrudeGeometry(sideFairingShape, { depth:0.045, bevelEnabled:true, bevelSegments:2, bevelSize:0.025, bevelThickness:0.02, curveSegments:12 }),
+      fairingMat, { x:-0.31, y:0.93, z:0.48 });
+    sideFairingNear.scale.set(0.82,0.64,0.78);
+    const sideFairingFar = sideFairingNear.clone();
+    sideFairingFar.position.z = -0.5;
+    partGroups.plastics.add(sideFairingFar);
+    const fairingAccent = addMesh(partGroups.plastics,new THREE.BoxGeometry(1.05,0.045,0.055),fairingAccentMat,{x:-0.28,y:1.04,z:0.54});
+    fairingAccent.rotation.z = 0.12;
+
+    // Opcjonalny model GLB ma własny węzeł, nie zastępuje części sterowanych przez konfigurator
     let loadedGlbEngineId = null;
     async function tryLoadOptionalGlb(engineId) {
       if (loadedGlbEngineId === engineId) return;
       loadedGlbEngineId = engineId;
       try {
-        const res = await fetch('./garage3d/models/manifest.json');
-        if (!res.ok || disposed) return;
-        const manifest = await res.json();
+        const response = await fetch('./garage3d/models/manifest.json', { cache:'no-store' });
+        if (!response.ok || disposed) return;
+        const manifest = await response.json();
         const glbUrl = manifest && manifest.models && manifest.models[engineId];
-        if (typeof glbUrl === 'string' && glbUrl.endsWith('.glb')) {
-          const loader = new GLTFLoader();
-          loader.load(glbUrl, (gltf) => {
-            if (disposed || !gltf || !gltf.scene) return;
-            rootAssembly.clear();
-            rootAssembly.add(gltf.scene);
-          }, undefined, () => {});
-        }
-      } catch (_) {}
+        if (typeof glbUrl !== 'string' || !glbUrl.toLowerCase().endsWith('.glb')) return;
+        const loader = new GLTFLoader();
+        loader.load(glbUrl, (gltf) => {
+          if (disposed || !gltf || !gltf.scene) return;
+          gltfAssembly.clear();
+          gltfAssembly.add(gltf.scene);
+          gltfAssembly.visible = true;
+        }, undefined, () => {
+          gltfAssembly.visible = false;
+        });
+      } catch (_) {
+        gltfAssembly.visible = false;
+      }
+    }
+
+    // Pula cząstek dymu dla awarii mechanicznych
+    const smokePuffs = [];
+    const smokeGeo = new THREE.SphereGeometry(0.075, 12, 10);
+    for (let puffIndex = 0; puffIndex < 20; puffIndex++) {
+      const smokeMaterial = new THREE.MeshBasicMaterial({ color:0x64748b, transparent:true, opacity:0, depthWrite:false });
+      const puff = new THREE.Mesh(smokeGeo, smokeMaterial);
+      puff.visible = false;
+      scene.add(puff);
+      smokePuffs.push({ mesh:puff, mat:smokeMaterial, life:0, maxLife:1, vx:0, vy:0, vz:0 });
+    }
+    // Stan animacji, X-Ray i przejść wizualnych
+    let xrayActive = false;
+    let damagedPartKey = null;
+    let failureCode = null;
+    let currentRpm = 0;
+    let engineRunning = false;
+    let disposed = false;
+    let rafId = 0;
+    let smokeTimer = 0;
+    let coverFadeTarget = 1;
+    let coverFadeValue = 1;
+    let currentSimResult = null;
+    const failurePulseMaterials = new Set();
+
+    function setXRay(enabled) {
+      xrayActive = Boolean(enabled);
+      coverFadeTarget = xrayActive ? 0 : 1;
+      xrayMaterials.forEach((material) => {
+        material.transparent = true;
+        material.depthWrite = !xrayActive;
+        material.needsUpdate = true;
+      });
+      portingGroup.visible = Boolean(xrayActive && currentSimResult &&
+        (currentSimResult.setup && (currentSimResult.setup.porting || currentSimResult.setup.bigBore)));
+    }
+
+    function applyFailureEmissive(group, enabled, intensity) {
+      if (!group) return;
+      group.traverse((object) => {
+        if (!object.isMesh) return;
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        materials.forEach((material) => {
+          if (!material || !material.emissive) return;
+          if (enabled) {
+            material.emissive.setHex(0xef2929);
+            material.emissiveIntensity = intensity;
+            failurePulseMaterials.add(material);
+          } else if (failurePulseMaterials.has(material)) {
+            material.emissive.setHex(0x000000);
+            material.emissiveIntensity = 0;
+            failurePulseMaterials.delete(material);
+          }
+        });
+      });
     }
 
     // Stan animacji i X-Ray
@@ -492,68 +679,82 @@
       });
     }
 
-    // Synchronizacja wyglądu 3D z wybranymi częściami z konfiguratora
+    // Synchronizacja modelu z konfiguracją — bez odpinania grup awarii i animacji
     function applySetupVisuals(simResult) {
       if (!simResult || !simResult.parts) return;
+      currentSimResult = simResult;
       tryLoadOptionalGlb(simResult.engine.id);
 
       const { cylinder, carburetor, exhaust } = simResult.parts;
       const isBigBlock = simResult.engine.id === 'piaggio_bigblock_180';
-      cylGroupInner.scale.setScalar(isBigBlock ? 1.24 : (cylinder.cc > 80 ? 1.14 : 1.0));
+      const scale = isBigBlock ? 1.24 : (cylinder.cc > 80 ? 1.14 : 1.0);
+      cylGroupInner.scale.setScalar(scale);
 
-      // Kolor głowicy i cylindra wg marki (Seria / Stage6 / Malossi / Polini / 2Fast)
       const tierColors = {
-        stock: { body: 0x27272a, head: 0x64748b },
-        budget: { body: 0x18181b, head: 0x94a3b8 },
-        sport: { body: 0x334155, head: 0xcbd5e1 },
-        midrace: { body: 0xcbd5e1, head: 0xe2e8f0 },
-        s6: { body: 0xd1d5db, head: 0xf97316 },
-        malossi: { body: 0xd1d5db, head: 0xdc2626 },
-        polini: { body: 0x1d4ed8, head: 0x2563eb },
-        '2fast': { body: 0xe2e8f0, head: 0x0284c7 }
+        stock: { body: 0x343b43, head: 0x657484, alloy: false },
+        budget: { body: 0x252a30, head: 0x9ca3af, alloy: false },
+        sport: { body: 0x303a46, head: 0xcbd5e1, alloy: false },
+        midrace: { body: 0xc5cbd1, head: 0xe2e8f0, alloy: true },
+        s6: { body: 0xd1d5db, head: 0xf97316, alloy: true },
+        malossi: { body: 0xd1d5db, head: 0xdc2626, alloy: true },
+        polini: { body: 0x1d4ed8, head: 0x2563eb, alloy: true },
+        '2fast': { body: 0xe2e8f0, head: 0x0284c7, alloy: true }
       };
-      const tc = tierColors[cylinder.visualTier] || tierColors.stock;
-      cylBodyMat.color.setHex(tc.body);
-      cylHeadMat.color.setHex(tc.head);
+      const tier = tierColors[cylinder.visualTier] || tierColors.stock;
+      cylBodyMat.color.setHex(tier.body);
+      cylHeadMat.color.setHex(tier.head);
+      waterJacketMat.color.setHex(tier.alloy ? 0xbec9d3 : 0x627586);
+      lcJacket.visible = String(simResult.engine.cooling || '').toUpperCase().includes('LC') ||
+        String(simResult.engine.cooling || '').toLowerCase().includes('ciecz');
+      const boreScale = cylinder.cc >= 100 ? 1.12 : (cylinder.cc >= 70 ? 1.06 : 1);
+      cylGroupInner.scale.set(scale * boreScale, scale * boreScale, scale * boreScale);
 
-      // Gaźnik + Filtr stożkowy vs seryjny Airbox
+      // Odczyt wariantu żeliwo / aluminium z metadanych aktualnie wybranego cylindra
+      const materialLabel = String(cylinder.name || cylinder.label || cylinder.brand || '').toLowerCase();
+      if (/airsal|stage6|malossi|2fast|aluminium|aluminum/.test(materialLabel) || tier.alloy) {
+        cylBodyMat.color.setHex(0xc5cbd1);
+        cylHeadMat.color.setHex(tier.head);
+      }
+
       const carbScale = 0.85 + Math.min(0.65, (carburetor.sizeMm - 12) * 0.03);
-      carbBodyMesh.scale.setScalar(carbScale);
-      const isRaceCarb = carburetor.sizeMm >= 19;
+      carbBodyMesh.scale.set(carbScale, carbScale, carbScale);
+      carbTop.scale.set(carbScale, 1, carbScale);
+      carbBowl.scale.set(carbScale, carbScale, carbScale);
+      const isRaceCarb = carburetor.sizeMm > 12;
       stockAirboxMesh.visible = !isRaceCarb;
       racingPodFilterMesh.visible = isRaceCarb;
+      filterCage.visible = isRaceCarb;
 
-      // Wydech 3D
       boxExhaustGrp.visible = exhaust.visualStyle === 'box';
       sportChamberGrp.visible = exhaust.visualStyle === 'chamber';
       raceChamberGrp.visible = exhaust.visualStyle === 'race_chamber';
+      if (exhaust.visualStyle === 'box') {
+        exhaustSteelMat.color.setHex(0x343b43);
+      }
+      if (xrayActive) {
+        portingGroup.visible = Boolean(simResult.setup &&
+          (simResult.setup.porting || simResult.setup.bigBore ||
+           Number(simResult.setup.portingCost || 0) > 0));
+      }
     }
 
     function setDamagedPart(partKey, failCode) {
       damagedPartKey = partKey || null;
       failureCode = failCode || null;
 
-      // Jeśli zerwało pasek — podmień model paska na postrzępiony i włącz X-Ray, żeby mechanik od razu to zobaczył!
       const beltSnapped = failureCode === 'CVT_BELT_SNAP';
       intactBeltMesh.visible = !beltSnapped;
       snappedBeltGroup.visible = beltSnapped;
-
-      // Jeśli spaliło dzwon sprzęgła — przebarw stal dzwonu na fioletowo
-      clutchBellMat.color.setHex(failureCode === 'CLUTCH_BELL_BURN' ? 0x7e22ce : 0x64748b);
-
+      clutchBellMat.color.setHex(failureCode === 'CLUTCH_BELL_BURN' ? 0x7e22ce : 0x718096);
+      clutchBellMat.emissive.setHex(failureCode === 'CLUTCH_BELL_BURN' ? 0x31205f : 0x000000);
+      clutchBellMat.emissiveIntensity = failureCode === 'CLUTCH_BELL_BURN' ? 0.45 : 0;
       if (damagedPartKey && (damagedPartKey === 'crankshaft' || damagedPartKey === 'cvt') && !xrayActive) {
         setXRay(true);
       }
-
-      // Wyzeruj poprzednie czerwone świecenie
-      Object.entries(partGroups).forEach(([, grp]) => {
-        grp.traverse((obj) => {
-          if (obj.isMesh && obj.material && obj.material.emissive) {
-            obj.material.emissive.setHex(0x000000);
-            obj.material.emissiveIntensity = 0;
-          }
-        });
-      });
+      Object.values(partGroups).forEach((group) => applyFailureEmissive(group, false, 0));
+      failurePulseMaterials.clear();
+      if (damagedPartKey && partGroups[damagedPartKey]) applyFailureEmissive(partGroups[damagedPartKey], true, 0.65);
+      if (damagedPartKey === 'crankshaft') applyFailureEmissive(partGroups.cylinder, true, 0.65);
     }
 
     function setLiveEngineState(running, rpm) {
@@ -584,28 +785,37 @@
       rafId = requestAnimationFrame(animate);
       const dt = Math.min(0.05, clock.getDelta());
       pulseClock += dt;
-
       controls.update();
 
-      // Obrót wału, wariatora, koła i ruch tłoka przy odpalonym silniku
-      if (engineRunning && currentRpm > 100 && !damagedPartKey) {
-        const radPerSec = (currentRpm / 60) * 0.45;
-        crankSpinGroup.rotation.z -= radPerSec * dt;
-        frontVariator.rotation.z -= radPerSec * dt;
-        pistonMesh.position.x = 0.62 + Math.sin(pulseClock * (currentRpm / 140)) * 0.045;
-
-        if (currentRpm > 3900) {
-          const wheelSpeed = ((currentRpm - 3900) / 60) * 0.16;
-          rearClutch.rotation.z -= wheelSpeed * 1.8 * dt;
-          partGroups.wheel.rotation.z -= wheelSpeed * dt;
-          dynoRoller1.rotation.y += wheelSpeed * 2.0 * dt;
-          dynoRoller2.rotation.y += wheelSpeed * 2.0 * dt;
-        }
-        // Drgania silnika 2T na wolnych obrotach
-        rootAssembly.position.y = Math.sin(pulseClock * 55) * 0.0025;
+      if (engineRunning && currentRpm > 100) {
+        const crankAngularSpeed = (currentRpm / 60) * Math.PI * 2;
+        crankSpinGroup.rotation.z -= crankAngularSpeed * dt;
+        frontVariator.rotation.z -= crankAngularSpeed * dt;
+        rearClutch.rotation.z -= crankAngularSpeed * 0.42 * dt;
+        wheelAxis.rotation.z -= crankAngularSpeed * 0.11 * dt;
+        dynoRoller1.rotation.z += crankAngularSpeed * 0.11 * dt;
+        dynoRoller2.rotation.z += crankAngularSpeed * 0.11 * dt;
+        const reciprocation = Math.sin(pulseClock * currentRpm * Math.PI / 30) * 0.045;
+        pistonMesh.position.x = 0.53 + reciprocation;
+        rootAssembly.position.y = Math.sin(pulseClock * (18 + currentRpm / 95)) * (0.0012 + currentRpm / 15000 * 0.004);
+        rootAssembly.rotation.z = Math.sin(pulseClock * 8) * (0.0007 + currentRpm / 18000 * 0.0025);
       } else {
-        rootAssembly.position.y = 0;
+        rootAssembly.position.y *= 0.82;
+        rootAssembly.rotation.z *= 0.82;
       }
+
+      coverFadeValue += (coverFadeTarget - coverFadeValue) * Math.min(1, dt * 5.2);
+      cvtCoverMat.opacity = coverFadeValue * cvtCoverMat.userData.solidOpacity;
+      cvtCoverMat.depthWrite = coverFadeValue > 0.9;
+      cvtCoverMat.needsUpdate = true;
+      fairingMat.opacity = coverFadeValue * fairingMat.userData.solidOpacity;
+      fairingAccentMat.opacity = coverFadeValue * fairingAccentMat.userData.solidOpacity;
+      kickStarter.visible = coverFadeValue > 0.06;
+      coverRibs.visible = coverFadeValue > 0.06;
+      cvtOuterCover.visible = coverFadeValue > 0.015;
+      portingGroup.visible = Boolean(xrayActive && currentSimResult && currentSimResult.setup &&
+        (currentSimResult.setup.porting || currentSimResult.setup.bigBore ||
+         Number(currentSimResult.setup.portingCost || 0) > 0));
 
       // Czerwony puls uszkodzonej części + dym po awarii!
       if (damagedPartKey && partGroups[damagedPartKey]) {
@@ -623,8 +833,8 @@
           const slot = smokePuffs.find((s) => s.life <= 0);
           if (slot) {
             const origin = damagedPartKey === 'cvt'
-              ? new THREE.Vector3(-0.35, 0.58, 0.34)
-              : (damagedPartKey === 'crankshaft' ? new THREE.Vector3(0.32, 0.60, 0.0) : new THREE.Vector3(0.64, 0.68, 0.0));
+              ? new THREE.Vector3(-0.52, 0.56, 0.42)
+              : (damagedPartKey === 'crankshaft' ? new THREE.Vector3(0.12, 0.56, 0.0) : new THREE.Vector3(0.45, 0.70, 0.0));
             slot.maxLife = 1.4 + Math.random() * 0.7;
             slot.life = slot.maxLife;
             slot.mesh.position.set(origin.x + (Math.random() - 0.5) * 0.16, origin.y, origin.z + (Math.random() - 0.5) * 0.16);
@@ -700,8 +910,8 @@
       setDamagedPart,
       setLiveEngineState,
       resetCamera: () => {
-        camera.position.set(2.85, 1.65, 3.35);
-        controls.target.set(0.05, 0.58, 0.0);
+        camera.position.set(3.35, 2.15, 3.55);
+        controls.target.set(-0.12, 0.69, -0.02);
         controls.update();
       },
       dispose
