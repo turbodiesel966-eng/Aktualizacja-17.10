@@ -383,7 +383,112 @@
     addMesh(kickStarter, new THREE.CylinderGeometry(0.025,0.025,0.34,12), chromeMat, { y: 0.14 }, { z: -0.24 });
     addMesh(kickStarter, new THREE.BoxGeometry(0.17,0.055,0.075), blackRubberMat, { x: -0.075, y: 0.31 });
 
-    // Cylinder poziomo ku przodowi: żeliwo / aluminium, płaszcz LC, kanały i głowica
+    
+    // Minarelli Horizontal LC — detaliczna warstwa OEM (wizualizacja referencyjna).
+    // Elementy są osobną grupą, aby można je było włączać/wyłączać bez wpływu na symulator.
+    // Wymiary są proporcjami wizualnymi, nie dokumentacją wymiarową Yamaha.
+    const minarelliOemGroup = new THREE.Group();
+    minarelliOemGroup.name = 'Minarelli_Horizontal_LC_OEM_Detail';
+    minarelliOemGroup.visible = false;
+    partGroups.cylinder.add(minarelliOemGroup);
+    const lcDark = new THREE.MeshStandardMaterial({ color:0x28313b, metalness:0.72, roughness:0.4 });
+    const lcAlu = new THREE.MeshStandardMaterial({ color:0x9ca8b3, metalness:0.86, roughness:0.27 });
+    const lcMachined = new THREE.MeshStandardMaterial({ color:0xd9e0e6, metalness:0.93, roughness:0.18 });
+    const lcRubber = new THREE.MeshStandardMaterial({ color:0x11151b, roughness:0.88 });
+    const lcCoolant = new THREE.MeshStandardMaterial({ color:0x286a83, metalness:0.34, roughness:0.3 });
+    const lcFastener = new THREE.MeshStandardMaterial({ color:0xaeb8c2, metalness:0.96, roughness:0.16 });
+    const lcSeal = new THREE.MeshStandardMaterial({ color:0x171b21, roughness:0.9 });
+
+    // Korpus cylindra LC: tuleja, płaszcz wodny, kołnierze i gniazda szpilek.
+    const lcCylinder = addMesh(minarelliOemGroup,
+      new THREE.CylinderGeometry(0.205,0.215,0.40,64,1,false), lcDark,
+      {x:0.38,y:0.66,z:0.01},{x:Math.PI/2});
+    const lcLiner = addMesh(minarelliOemGroup,
+      new THREE.CylinderGeometry(0.155,0.155,0.415,48,1,true), lcMachined,
+      {x:0.38,y:0.66,z:0.015},{x:Math.PI/2});
+    const lcWaterJacket = addMesh(minarelliOemGroup,
+      new THREE.CylinderGeometry(0.244,0.244,0.30,64,1,true), lcAlu,
+      {x:0.38,y:0.66,z:0.18},{x:Math.PI/2});
+    const lcTopFlange = addMesh(minarelliOemGroup,
+      new THREE.CylinderGeometry(0.254,0.254,0.045,64), lcMachined,
+      {x:0.38,y:0.66,z:0.365},{x:Math.PI/2});
+    const lcHead = addMesh(minarelliOemGroup,
+      new THREE.CylinderGeometry(0.257,0.247,0.12,64), lcAlu,
+      {x:0.38,y:0.66,z:0.445},{x:Math.PI/2});
+    // Kołnierz głowicy i kanał wodny obwodowy.
+    addMesh(minarelliOemGroup,new THREE.TorusGeometry(0.235,0.012,8,64),lcSeal,
+      {x:0.38,y:0.66,z:0.405},{x:Math.PI/2});
+    addMesh(minarelliOemGroup,new THREE.TorusGeometry(0.249,0.008,8,64),lcCoolant,
+      {x:0.38,y:0.66,z:0.48},{x:Math.PI/2});
+    // Króćce płaszcza wodnego i obejmy.
+    const lcUpperOutlet=addTube(minarelliOemGroup,
+      [[0.38,0.84,0.18],[0.38,0.99,0.18],[0.46,1.08,0.15],[0.58,1.08,0.12]],0.035,lcAlu,24);
+    const lcLowerInlet=addTube(minarelliOemGroup,
+      [[0.38,0.48,0.18],[0.38,0.34,0.18],[0.48,0.27,0.13],[0.62,0.27,0.10]],0.032,lcAlu,24);
+    addTube(minarelliOemGroup,
+      [[0.58,1.08,0.12],[0.72,1.09,0.10],[0.84,1.02,0.08]],0.024,lcRubber,22);
+    addTube(minarelliOemGroup,
+      [[0.62,0.27,0.10],[0.78,0.24,0.05],[0.90,0.30,0.03]],0.024,lcRubber,22);
+    for(const p of [[0.56,1.08,0.12],[0.72,0.24,0.05]]){
+      const clamp=addMesh(minarelliOemGroup,new THREE.TorusGeometry(0.028,0.006,6,20),lcFastener,{x:p[0],y:p[1],z:p[2]});
+      clamp.rotation.x=Math.PI/2;
+    }
+    // Górny mostek głowicy i punkty mocowania.
+    for(const [x,y] of [[0.20,0.48],[0.56,0.48],[0.20,0.84],[0.56,0.84]]){
+      addMesh(minarelliOemGroup,new THREE.CylinderGeometry(0.026,0.026,0.06,12),lcFastener,
+        {x,y,z:0.50},{x:Math.PI/2});
+      addMesh(minarelliOemGroup,new THREE.TorusGeometry(0.027,0.004,5,16),lcMachined,
+        {x,y,z:0.535},{x:Math.PI/2});
+    }
+    // Dekiel/kołnierz pompy wody z sześcioma śrubami obwodowymi.
+    const waterPump= new THREE.Group();
+    waterPump.name='Minarelli_LC_water_pump_cover';
+    waterPump.position.set(-0.02,0.48,0.30);
+    minarelliOemGroup.add(waterPump);
+    addMesh(waterPump,new THREE.CylinderGeometry(0.105,0.105,0.045,48),lcAlu,null,{x:Math.PI/2});
+    addMesh(waterPump,new THREE.TorusGeometry(0.092,0.008,8,48),lcMachined,null,{x:Math.PI/2});
+    for(let n=0;n<6;n++){
+      const a=n*Math.PI/3;
+      addMesh(waterPump,new THREE.CylinderGeometry(0.012,0.012,0.025,8),lcFastener,
+        {x:Math.cos(a)*0.084,y:Math.sin(a)*0.084,z:0.032},{x:Math.PI/2});
+    }
+    // Obejmy szpilek, nakrętki i podkładki — cztery naroża cylindra.
+    for(const [x,y] of [[0.17,0.45],[0.59,0.45],[0.17,0.87],[0.59,0.87]]){
+      const stud=addMesh(minarelliOemGroup,new THREE.CylinderGeometry(0.012,0.012,0.34,12),lcMachined,
+        {x,y,z:0.28},{x:Math.PI/2});
+      addMesh(minarelliOemGroup,new THREE.CylinderGeometry(0.023,0.023,0.025,6),lcFastener,
+        {x,y,z:0.49},{x:Math.PI/2});
+      addMesh(minarelliOemGroup,new THREE.TorusGeometry(0.023,0.004,5,16),lcAlu,
+        {x,y,z:0.507},{x:Math.PI/2});
+    }
+    // Dekiel i uszczelka połączenia połówek karteru — detal nakładany na odlew.
+    const splitSeam=addTube(minarelliOemGroup,
+      [[-0.98,0.34,0.275],[-0.76,0.25,0.29],[-0.30,0.23,0.30],[0.18,0.24,0.30],
+       [0.48,0.38,0.30],[0.50,0.70,0.30],[0.26,0.84,0.30],[-0.28,0.82,0.30],
+       [-0.78,0.73,0.29],[-0.98,0.34,0.275]],0.008,lcSeal,64);
+    // Śruby dekla CVT: łby imbusowe i podkładki.
+    for(const [x,y] of [[-0.91,0.42],[-0.62,0.29],[-0.22,0.25],[0.18,0.30],[0.42,0.48],[0.27,0.75],[-0.30,0.78],[-0.72,0.68]]){
+      addMesh(minarelliOemGroup,new THREE.CylinderGeometry(0.018,0.018,0.018,6),lcFastener,
+        {x,y,z:0.322},{x:Math.PI/2});
+      addMesh(minarelliOemGroup,new THREE.TorusGeometry(0.019,0.003,5,16),lcMachined,
+        {x,y,z:0.333},{x:Math.PI/2});
+    }
+    // Zaślepki i żebra odlewu; nieregularne żebra zastępują uproszczone klocki.
+    for(let n=0;n<7;n++){
+      const rib=addMesh(minarelliOemGroup,new THREE.BoxGeometry(0.23,0.018,0.035),lcAlu,
+        {x:-0.68+n*0.17,y:0.49+Math.sin(n*0.6)*0.045,z:-0.20});
+      rib.rotation.z=-0.08+Math.sin(n*0.6)*0.04;
+    }
+    // Gumowe mocowanie zespołu napędowego i tuleja osi.
+    addMesh(minarelliOemGroup,new THREE.CylinderGeometry(0.065,0.065,0.22,32),lcRubber,
+      {x:-0.85,y:0.38,z:-0.18},{x:Math.PI/2});
+    addMesh(minarelliOemGroup,new THREE.CylinderGeometry(0.034,0.034,0.24,24),lcMachined,
+      {x:-0.85,y:0.38,z:-0.18},{x:Math.PI/2});
+
+    // Bazowa scena pozostaje fallbackiem dla innych silników; OEM detail włączany tylko dla Minarelli LC.
+    const minarelliOemParts = [minarelliOemGroup];
+
+// Cylinder poziomo ku przodowi: żeliwo / aluminium, płaszcz LC, kanały i głowica
     const cylBodyMat = new THREE.MeshStandardMaterial({ color: 0x38414d, metalness: 0.76, roughness: 0.34 });
     const cylHeadMat = new THREE.MeshStandardMaterial({ color: 0xaab4be, metalness: 0.86, roughness: 0.24 });
     const waterJacketMat = new THREE.MeshStandardMaterial({ color: 0x9aaebd, metalness: 0.76, roughness: 0.26 });
@@ -624,6 +729,10 @@
       tryLoadOptionalGlb(simResult.engine.id);
 
       const { cylinder, carburetor, exhaust } = simResult.parts;
+      const isMinarelliLC = simResult.engine.id === 'minarelli_horiz_lc';
+      minarelliOemGroup.visible = isMinarelliLC;
+      // Model OEM Minarelli LC pozostaje oddzielną warstwą, aby pozostałe rodziny silników
+      // zachowały dotychczasową geometrię. X-Ray steruje widocznością przez nadrzędną grupę.
       const isBigBlock = simResult.engine.id === 'piaggio_bigblock_180';
       const scale = isBigBlock ? 1.24 : (cylinder.cc > 80 ? 1.14 : 1.0);
       cylGroupInner.scale.setScalar(scale);
