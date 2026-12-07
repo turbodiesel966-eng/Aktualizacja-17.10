@@ -558,6 +558,56 @@
     portingGroup.visible = false;
 
     const snappedBeltMat = new THREE.MeshStandardMaterial({ color:0x11151b, roughness:0.92 });
+
+    // Zdejmowane panele boczne oraz osłona górna kontrolowane przez X-Ray
+    const fairingMat = makeXRayCoverMaterial(0x151d29, 0.96);
+    const fairingAccentMat = makeXRayCoverMaterial(0xb94a16, 0.94);
+    const sideFairingShape = createRoundedCoverShape();
+    const sideFairingNear = addMesh(partGroups.plastics,
+      new THREE.ExtrudeGeometry(sideFairingShape, { depth:0.045, bevelEnabled:true, bevelSegments:2, bevelSize:0.025, bevelThickness:0.02, curveSegments:12 }),
+      fairingMat, { x:-0.31, y:0.93, z:0.48 });
+    sideFairingNear.scale.set(0.82,0.64,0.78);
+    const sideFairingFar = sideFairingNear.clone();
+    sideFairingFar.position.z = -0.5;
+    partGroups.plastics.add(sideFairingFar);
+    const fairingAccent = addMesh(partGroups.plastics,new THREE.BoxGeometry(1.05,0.045,0.055),fairingAccentMat,{x:-0.28,y:1.04,z:0.54});
+    fairingAccent.rotation.z = 0.12;
+
+    // Opcjonalny model GLB ma własny węzeł, nie zastępuje części sterowanych przez konfigurator
+    let loadedGlbEngineId = null;
+    async function tryLoadOptionalGlb(engineId) {
+      if (loadedGlbEngineId === engineId) return;
+      loadedGlbEngineId = engineId;
+      try {
+        const response = await fetch('./garage3d/models/manifest.json', { cache:'no-store' });
+        if (!response.ok || disposed) return;
+        const manifest = await response.json();
+        const glbUrl = manifest && manifest.models && manifest.models[engineId];
+        if (typeof glbUrl !== 'string' || !glbUrl.toLowerCase().endsWith('.glb')) return;
+        const loader = new GLTFLoader();
+        loader.load(glbUrl, (gltf) => {
+          if (disposed || !gltf || !gltf.scene) return;
+          gltfAssembly.clear();
+          gltfAssembly.add(gltf.scene);
+          gltfAssembly.visible = true;
+        }, undefined, () => {
+          gltfAssembly.visible = false;
+        });
+      } catch (_) {
+        gltfAssembly.visible = false;
+      }
+    }
+
+    // Pula cząstek dymu dla awarii mechanicznych
+    const smokePuffs = [];
+    const smokeGeo = new THREE.SphereGeometry(0.075, 12, 10);
+    for (let puffIndex = 0; puffIndex < 20; puffIndex++) {
+      const smokeMaterial = new THREE.MeshBasicMaterial({ color:0x64748b, transparent:true, opacity:0, depthWrite:false });
+      const puff = new THREE.Mesh(smokeGeo, smokeMaterial);
+      puff.visible = false;
+      scene.add(puff);
+      smokePuffs.push({ mesh:puff, mat:smokeMaterial, life:0, maxLife:1, vx:0, vy:0, vz:0 });
+    }
     // Stan animacji, X-Ray i przejść wizualnych
     let xrayActive = false;
     let damagedPartKey = null;
